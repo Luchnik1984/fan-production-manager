@@ -609,10 +609,10 @@ public class CardFormController {
             }
         }
 
+        // US10.7.6d: при открытии карточки маркировку не пересобираем —
+        // компоненты ещё не восстановлены, и частичный preview затёр бы сохранённое значение
         if (existingCard == null) {
             debounce.playFromStart();
-        } else {
-            refreshFullMarkingSafe();
         }
     }
 
