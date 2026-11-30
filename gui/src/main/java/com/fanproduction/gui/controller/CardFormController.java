@@ -756,6 +756,19 @@ public class CardFormController {
         if (control == null) return;
 
         String textValue = value != null ? value.toString() : "";
+        // US10.7.5l: диагностика — кто программно перезаписывает вычисляемое поле
+        if (fieldMetadata.containsKey(fieldName)
+                && fieldMetadata.get(fieldName).getFormula() != null
+                && !applyingComputed && !silent) {
+            StringBuilder trace = new StringBuilder("[WRITE] " + fieldName + " = " + textValue);
+            StackTraceElement[] stack = Thread.currentThread().getStackTrace();
+            for (int k = 2; k < Math.min(stack.length, 8); k++) {
+                trace.append(" | ").append(stack[k].getClassName()).append(".")
+                        .append(stack[k].getMethodName()).append(":")
+                        .append(stack[k].getLineNumber());
+            }
+            log.info(trace.toString());
+        }
 
         if (control instanceof TextField textField) {
             if (!textField.getText().equals(textValue)) {
