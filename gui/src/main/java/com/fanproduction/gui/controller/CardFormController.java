@@ -525,6 +525,8 @@ public class CardFormController {
                 Node node = fieldControls.get(f.getName());
                 if (node instanceof TextField tf && tf.getText() != null && !tf.getText().isBlank()) {
                     manuallyEditedComputed.add(f.getName());
+                    log.info("[COMPUTED] при открытии считаем ручной правкой: {}={}",
+                            f.getName(), tf.getText());
                 }
             }
         }

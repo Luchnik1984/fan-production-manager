@@ -174,11 +174,14 @@ public class FanCardConfigurator implements CardFieldConfigurator {
 
         final TextField finalFmField = fmField;
         final Map<String, Object> values = collectValues(fieldControls, "fullMarking");
+        log.info("[MARKING] hub={}, formula={}, manualOverride={}, force={}",
+                values.get("hubDesignation"), values.get("wheelFormula"), manualOverride, force);
         final Long versionId = templateVersionId;
 
         new Thread(() -> {
             try {
                 String newMarking = ProductTemplateVersionClient.previewMarking(versionId, values);
+                log.info("[MARKING] preview result: {}", newMarking);
                 if (newMarking == null) newMarking = "";
 
                 final String finalMarking = newMarking;
