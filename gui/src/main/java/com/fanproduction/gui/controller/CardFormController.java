@@ -86,6 +86,9 @@ public class CardFormController {
     private boolean programmaticUpdate = false;
 
     /** Вычисляемые поля, изменённые вручную: не перезаписываем до смены источников. */
+    /** Пересчёт вычисляемых полей (US10.7.6b). */
+    private com.fanproduction.gui.service.ComputedFieldEngine computedEngine;
+
     private final java.util.Set<String> manuallyEditedComputed = new java.util.HashSet<>();
 
 
@@ -518,6 +521,8 @@ public class CardFormController {
     }
 
     private void setupComputedFields(List<FieldMetadataDto> fields) {
+        computedEngine = new com.fanproduction.gui.service.ComputedFieldEngine(
+                new java.util.ArrayList<>(fields));
         List<FieldMetadataDto> computed = fields.stream()
                 .filter(f -> f.getFormula() != null && !f.getFormula().isBlank())
                 .toList();
@@ -650,33 +655,24 @@ public class CardFormController {
 
     private void recomputeComputedFields(List<FieldMetadataDto> computed,
                                          java.util.Set<String> skipKeys) {
-        // US10.7.5q: вычисляем в порядке зависимостей — сначала поля без
-        // зависимостей (диаметр), затем те, что на них ссылаются (формула)
-        List<FieldMetadataDto> fieldsToCompute = sortByDependencies(
-                computed.stream()
-                        .filter(f -> !skipKeys.contains(f.getName()))
-                        .toList());
-        if (fieldsToCompute.isEmpty()) {
+        if (computedEngine == null || computedEngine.isEmpty()) {
             refreshFullMarkingSafe();
             return;
         }
-        final Map<String, Object> values = collectAllValues();
 
+        // ручные правки передаём движку: он сам решит, что пересчитывать
+        computedEngine.clearManualEdits();
+        computedEngine.restoreManualEdits(skipKeys);
+
+        final Map<String, Object> values = collectAllValues();
         new Thread(() -> {
-            Map<String, String> results = new LinkedHashMap<>();
-            for (FieldMetadataDto field : fieldsToCompute) {
+            Map<String, String> results = computedEngine.compute(values, (formula, vals) -> {
                 try {
-                    results.put(field.getName(),
-                            com.fanproduction.gui.client.FormulaPreviewClient.preview(
-                                    field.getFormula(), values));
-                    // US10.7.5r: зависимые поля считаем уже с новым значением
-                    if (results.get(field.getName()) != null) {
-                        values.put(field.getName(), results.get(field.getName()));
-                    }
-                } catch (Exception ignored) {
-                    // незаполненные зависимости — нормальная ситуация при вводе
+                    return com.fanproduction.gui.client.FormulaPreviewClient.preview(formula, vals);
+                } catch (Exception e) {
+                    return null;
                 }
-            }
+            });
             if (results.isEmpty()) {
                 return;
             }
