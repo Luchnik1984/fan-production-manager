@@ -547,7 +547,13 @@ public class CardFormController {
 
         Runnable schedule = () -> {
             if (!applyingComputed) {
-                debounce.playFromStart();
+        // US10.7.5k: для существующей карточки НЕ пересчитываем вычисляемые поля
+        // при открытии — иначе сохранённая ручная правка затирается
+        if (existingCard == null) {
+            debounce.playFromStart();
+        } else {
+            refreshFullMarkingSafe();
+        }
             }
         };
 
