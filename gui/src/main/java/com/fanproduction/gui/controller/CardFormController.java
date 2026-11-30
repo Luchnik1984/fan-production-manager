@@ -85,6 +85,9 @@ public class CardFormController {
     /** Идёт программная подстановка (pullFrom, видимость) — не считаем правкой пользователя. */
     private boolean programmaticUpdate = false;
 
+    /** Поля, для которых уже настроена синхронизация количества компонента. */
+    private final java.util.Set<String> quantitySyncInstalled = new java.util.HashSet<>();
+
     /** Вычисляемые поля, изменённые вручную: не перезаписываем до смены источников. */
     /** Пересчёт вычисляемых полей (US10.7.6b). */
     private com.fanproduction.gui.service.ComputedFieldEngine computedEngine;
@@ -911,6 +914,35 @@ public class CardFormController {
      *  Метод обновления FullMarking через кнопку.
      */
     /** Перестроить полную маркировку, не падая при отсутствии конфигуратора. */
+    /**
+     * US10.7.5f: при изменении числа (например, «Количество лопастей»)
+     * обновляет количество уже добавленного компонента.
+     */
+    private void attachQuantitySync(String selectableKey) {
+        if (!quantitySyncInstalled.add(selectableKey)) {
+            return;
+        }
+        String quantityKey = com.fanproduction.gui.service.ComponentQuantityResolver
+                .quantityKeyFor(selectableKey);
+        if (quantityKey == null) {
+            return;
+        }
+        Node countControl = fieldControls.get(quantityKey);
+        if (!(countControl instanceof TextField tf)) {
+            return;
+        }
+        tf.textProperty().addListener((obs, oldV, newV) -> {
+            Object rawId = com.fanproduction.gui.util.FieldValueExtractor
+                    .extract(fieldControls.get(selectableKey));
+            if (rawId instanceof Number id) {
+                double quantity = com.fanproduction.gui.service.ComponentQuantityResolver
+                        .resolve(selectableKey, key -> com.fanproduction.gui.util.FieldValueExtractor
+                                .extract(fieldControls.get(key)));
+                componentManager.updateQuantityLocal(id.longValue(), quantity);
+            }
+        });
+    }
+
     private void refreshFullMarkingSafe() {
         try {
             CardFieldConfigurator configurator = CardFormConfigurator.getConfigurator(cardType);
@@ -1500,7 +1532,11 @@ public class CardFormController {
                                 .anyMatch(item -> item.getComponentId().equals(selectedId));
                         if (!alreadyExists) {
                             String role = config.role() != null ? config.role() : "Компонент";
-                            componentManager.addLocal(selectedId, 1.0, role, null);
+                            double quantity = com.fanproduction.gui.service.ComponentQuantityResolver.resolve(
+                                    config.fieldName(),
+                                    key -> com.fanproduction.gui.util.FieldValueExtractor.extract(fieldControls.get(key)));
+                            componentManager.addLocal(selectedId, quantity, role, null);
+                            attachQuantitySync(config.fieldName());
                         }
                     }
 
