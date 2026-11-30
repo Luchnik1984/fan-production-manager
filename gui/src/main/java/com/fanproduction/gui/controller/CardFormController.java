@@ -669,6 +669,10 @@ public class CardFormController {
                     results.put(field.getName(),
                             com.fanproduction.gui.client.FormulaPreviewClient.preview(
                                     field.getFormula(), values));
+                    // US10.7.5r: зависимые поля считаем уже с новым значением
+                    if (results.get(field.getName()) != null) {
+                        values.put(field.getName(), results.get(field.getName()));
+                    }
                 } catch (Exception ignored) {
                     // незаполненные зависимости — нормальная ситуация при вводе
                 }
