@@ -58,6 +58,13 @@ public class FieldControlFactory {
     // ========== МЕТОДЫ СОЗДАНИЯ ==========
 
     private Node createTextField(FieldMetadataDto field, Object existingValue) {
+        // US10.7.5n: целые числа показываем без «.0»
+        if (existingValue instanceof Number num && num.doubleValue() == Math.floor(num.doubleValue())) {
+            existingValue = String.valueOf(num.longValue());
+        }
+        if (existingValue instanceof String str && str.matches("-?\\d+\\.0+")) {
+            existingValue = str.substring(0, str.indexOf('.'));
+        }
         TextField textField = new TextField();
         if (existingValue != null) {
             textField.setText(String.valueOf(existingValue));
@@ -69,6 +76,7 @@ public class FieldControlFactory {
 
         // US10.7.4b: вычисляемое поле редактируемое — значение можно
         // поправить руками, пересчёт не затрёт правку до изменения источников
+
         if ("computed".equalsIgnoreCase(field.getType())) {
             textField.setEditable(true);
             textField.setStyle("-fx-background-color: #FFFDE7;");

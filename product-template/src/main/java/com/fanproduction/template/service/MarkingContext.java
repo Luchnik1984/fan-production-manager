@@ -164,6 +164,10 @@ public class MarkingContext {
         //    пользователь мог отредактировать вычисляемое поле вручную (US10.7.5f)
         Object direct = values.get(key);
         if (direct != null) {
+            // «624.0» из ранних сохранений печатаем как «624»
+            if (direct instanceof String s && s.matches("-?\\d+\\.0+")) {
+                return s.substring(0, s.indexOf('.'));
+            }
             return FormulaFunctions.toStringValue(direct);
         }
 
