@@ -82,6 +82,9 @@ public class CardFormController {
     /** Идёт подстановка вычисленных значений — не перезапускать пересчёт (US10.7.3). */
     private boolean applyingComputed = false;
 
+    /** Идёт программная подстановка (pullFrom, видимость) — не считаем правкой пользователя. */
+    private boolean programmaticUpdate = false;
+
     /** Вычисляемые поля, изменённые вручную: не перезаписываем до смены источников. */
     private final java.util.Set<String> manuallyEditedComputed = new java.util.HashSet<>();
 
@@ -546,7 +549,7 @@ public class CardFormController {
                 .collect(java.util.stream.Collectors.toSet());
 
         Runnable schedule = () -> {
-            if (!applyingComputed) {
+            if (!applyingComputed && !programmaticUpdate) {
         // US10.7.5k: для существующей карточки НЕ пересчитываем вычисляемые поля
         // при открытии — иначе сохранённая ручная правка затирается
         if (existingCard == null) {
@@ -584,25 +587,25 @@ public class CardFormController {
 
             if (control instanceof TextField tf) {
                 tf.textProperty().addListener((obs, oldV, newV) -> {
-                    if (!applyingComputed) {
+                    if (!applyingComputed && !programmaticUpdate) {
                         onEdit.run();
                     }
                 });
             } else if (control instanceof TextArea ta) {
                 ta.textProperty().addListener((obs, oldV, newV) -> {
-                    if (!applyingComputed) {
+                    if (!applyingComputed && !programmaticUpdate) {
                         onEdit.run();
                     }
                 });
             } else if (control instanceof ComboBox<?> cb) {
                 cb.valueProperty().addListener((obs, oldV, newV) -> {
-                    if (!applyingComputed) {
+                    if (!applyingComputed && !programmaticUpdate) {
                         onEdit.run();
                     }
                 });
             } else if (control instanceof CheckBox ch) {
                 ch.selectedProperty().addListener((obs, oldV, newV) -> {
-                    if (!applyingComputed) {
+                    if (!applyingComputed && !programmaticUpdate) {
                         onEdit.run();
                     }
                 });
@@ -755,6 +758,8 @@ public class CardFormController {
         Node control = fieldControls.get(fieldName);
         if (control == null) return;
 
+        programmaticUpdate = true;
+        try {
         String textValue = value != null ? value.toString() : "";
         // US10.7.5l: диагностика — кто программно перезаписывает вычисляемое поле
         if (fieldMetadata.containsKey(fieldName)
@@ -784,6 +789,9 @@ public class CardFormController {
             } else if (value != null) {
                 checkBox.setSelected(Boolean.parseBoolean(value.toString()));
             }
+        }
+        } finally {
+            programmaticUpdate = false;
         }
     }
 
