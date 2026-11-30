@@ -523,70 +523,62 @@ public class CardFormController {
     private void setupComputedFields(List<FieldMetadataDto> fields) {
         computedEngine = new com.fanproduction.gui.service.ComputedFieldEngine(
                 new java.util.ArrayList<>(fields));
+
         List<FieldMetadataDto> computed = fields.stream()
                 .filter(f -> f.getFormula() != null && !f.getFormula().isBlank())
                 .toList();
-        // US10.7.5h: сохранённые значения вычисляемых полей не перезаписываем
-        // при открытии карточки — иначе ручная правка формулы теряется
-        if (existingCard != null) {
-            for (FieldMetadataDto f : computed) {
-                Node node = fieldControls.get(f.getName());
-                if (node instanceof TextField tf && tf.getText() != null && !tf.getText().isBlank()) {
-                    manuallyEditedComputed.add(f.getName());
-                    log.info("[COMPUTED] при открытии считаем ручной правкой: {}={}",
-                            f.getName(), tf.getText());
-                }
-            }
-        }
-
         if (computed.isEmpty()) {
             return;
         }
 
-        javafx.animation.PauseTransition debounce =
-                new javafx.animation.PauseTransition(javafx.util.Duration.millis(400));
-        debounce.setOnFinished(e -> recomputeComputedFields(computed));
+        // сохранённые ручные правки и значения, загруженные в поля
+        if (existingCard != null) {
+            Object manual = existingCard.getFields() != null
+                    ? existingCard.getFields().get("__manualComputed")
+                    : null;
+            if (manual instanceof java.util.Collection<?> list) {
+                for (Object item : list) {
+                    if (item != null) {
+                        manuallyEditedComputed.add(String.valueOf(item));
+                    }
+                }
+            }
+            for (FieldMetadataDto f : computed) {
+                Node node = fieldControls.get(f.getName());
+                if (node instanceof TextField tf && tf.getText() != null && !tf.getText().isBlank()) {
+                    manuallyEditedComputed.add(f.getName());
+                }
+            }
+        }
 
-        // US10.7.4b: если пользователь правит вычисляемое поле вручную,
-        // его значение не перезаписываем, пока не изменились поля-источники
+        final javafx.animation.PauseTransition debounce =
+                new javafx.animation.PauseTransition(javafx.util.Duration.millis(400));
+        debounce.setOnFinished(e -> recomputeComputedFields(computed, manuallyEditedComputed));
+
         java.util.Set<String> computedKeys = computed.stream()
                 .map(FieldMetadataDto::getName)
                 .collect(java.util.stream.Collectors.toSet());
 
         Runnable schedule = () -> {
-            if (!applyingComputed && !programmaticUpdate) {
-        // US10.7.5k: для существующей карточки НЕ пересчитываем вычисляемые поля
-        // при открытии — иначе сохранённая ручная правка затирается
-        if (existingCard == null) {
-            debounce.playFromStart();
-        } else {
-            refreshFullMarkingSafe();
-        }
+            if (!applyingComputed) {
+                debounce.playFromStart();
             }
         };
 
         for (Map.Entry<String, Node> entry : fieldControls.entrySet()) {
             String key = entry.getKey();
             Node control = entry.getValue();
-            // «Полная маркировка» управляется конфигуратором: её программное
-            // обновление не должно сбрасывать ручные правки вычисляемых полей
+
             if ("fullMarking".equals(key)) {
                 continue;
             }
 
             boolean isComputed = computedKeys.contains(key);
-
             Runnable onEdit = isComputed
                     ? () -> manuallyEditedComputed.add(key)
                     : () -> {
-                        // US10.7.5h: сбрасываем ручную правку только у вычисляемых полей,
-                        // которые зависят от изменённого поля
-                        for (FieldMetadataDto f : computed) {
-                            String formula = f.getFormula();
-                            if (formula != null && formula.contains("FIELD('" + key + "')")) {
-                                manuallyEditedComputed.remove(f.getName());
-                            }
-                        }
+                        // отменяем ручные правки только у полей, зависящих от изменённого
+                        manuallyEditedComputed.removeAll(computedEngine.dependentsOf(key));
                         schedule.run();
                     };
 
@@ -617,10 +609,11 @@ public class CardFormController {
             }
         }
 
-        debounce.setOnFinished(e -> {
-            recomputeComputedFields(computed, manuallyEditedComputed);
-        });
-        debounce.playFromStart();
+        if (existingCard == null) {
+            debounce.playFromStart();
+        } else {
+            refreshFullMarkingSafe();
+        }
     }
 
     /** Считает все COMPUTED-поля в фоновом потоке и подставляет результаты. */
@@ -748,6 +741,11 @@ public class CardFormController {
      */
     private Map<String, Object> collectAllValues() {
         Map<String, Object> values = new HashMap<>();
+        // US10.7.5j: какие вычисляемые поля правились вручную — сохраняем вместе с карточкой
+        if (!manuallyEditedComputed.isEmpty()) {
+            values.put("__manualComputed", new java.util.ArrayList<>(manuallyEditedComputed));
+        }
+
 
         for (Map.Entry<String, Node> entry : fieldControls.entrySet()) {
             String key = entry.getKey();
