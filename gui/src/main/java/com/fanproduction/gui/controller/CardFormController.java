@@ -619,15 +619,43 @@ public class CardFormController {
     }
 
     /** Считает все COMPUTED-поля в фоновом потоке и подставляет результаты. */
+    /**
+     * Сортирует вычисляемые поля по зависимостям: поле, на которое ссылаются
+     * другие формулы, вычисляется раньше (US10.7.5q).
+     */
+    private List<FieldMetadataDto> sortByDependencies(List<FieldMetadataDto> fields) {
+        List<FieldMetadataDto> result = new java.util.ArrayList<>(fields);
+        result.sort(java.util.Comparator.comparingInt(f -> depth(f, fields, 0)));
+        return result;
+    }
+
+    private int depth(FieldMetadataDto field, List<FieldMetadataDto> all, int level) {
+        String formula = field.getFormula();
+        if (formula == null || level > 10) {
+            return 0;
+        }
+        int max = 0;
+        for (FieldMetadataDto other : all) {
+            if (other == field) continue;
+            if (formula.contains("FIELD('" + other.getName() + "')")) {
+                max = Math.max(max, 1 + depth(other, all, level + 1));
+            }
+        }
+        return max;
+    }
+
     private void recomputeComputedFields(List<FieldMetadataDto> computed) {
         recomputeComputedFields(computed, java.util.Set.of());
     }
 
     private void recomputeComputedFields(List<FieldMetadataDto> computed,
                                          java.util.Set<String> skipKeys) {
-        List<FieldMetadataDto> fieldsToCompute = computed.stream()
-                .filter(f -> !skipKeys.contains(f.getName()))
-                .toList();
+        // US10.7.5q: вычисляем в порядке зависимостей — сначала поля без
+        // зависимостей (диаметр), затем те, что на них ссылаются (формула)
+        List<FieldMetadataDto> fieldsToCompute = sortByDependencies(
+                computed.stream()
+                        .filter(f -> !skipKeys.contains(f.getName()))
+                        .toList());
         if (fieldsToCompute.isEmpty()) {
             refreshFullMarkingSafe();
             return;
