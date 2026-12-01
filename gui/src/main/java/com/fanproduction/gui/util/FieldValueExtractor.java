@@ -30,7 +30,7 @@ public final class FieldValueExtractor {
     public static Object extract(Node control) {
         if (control instanceof TextField tf) {
             String text = tf.getText() != null ? tf.getText().trim() : "";
-            return text.isEmpty() ? null : text;
+            return text.isEmpty() ? null : NumberTextNormalizer.normalize(text);
         }
         if (control instanceof ComboBox<?> cb) {
             return cb.getValue();

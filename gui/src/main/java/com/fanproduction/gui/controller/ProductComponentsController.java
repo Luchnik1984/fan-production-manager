@@ -506,6 +506,15 @@ public class ProductComponentsController {
         }
         componentsTable.refresh();
     }
+    /** US10.7.14: обновить подставленные поля из справочника компонентов. */
+    @FXML
+    private void handleRefreshFromComponents() {
+        if (parentController == null) {
+            return;
+        }
+        parentController.refreshFromComponents();
+    }
+
 }
 
 
