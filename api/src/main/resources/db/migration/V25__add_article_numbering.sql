@@ -26,10 +26,12 @@ FROM product_type
 WHERE code_prefix IS NOT NULL
   AND code_prefix <> '';
 
--- Счётчики справочников
+-- Счётчики справочников: продолжаем после артикулов из примеров (US10.7.15)
 INSERT INTO article_sequence (prefix, next_value)
-VALUES ('CMP', 1),
-       ('MAT', 1);
+SELECT 'CMP', COUNT(*) + 1 FROM component WHERE article IS NOT NULL;
+
+INSERT INTO article_sequence (prefix, next_value)
+SELECT 'MAT', COUNT(*) + 1 FROM material WHERE article IS NOT NULL;
 
 -- Артикул производителя (для покупных изделий), необязательный и неуникальный
 ALTER TABLE base_product_card

@@ -35,3 +35,6 @@ FROM component_category WHERE name = 'Ступицы и втулки';
 INSERT INTO component_category (parent_id, name, level, path, sort_order, created_at, created_by)
 SELECT id, 'Клеммные коробки', 2, CONCAT(path, 'Клеммные коробки/'), 1, NOW(), 'system'
 FROM component_category WHERE name = 'Электрические компоненты';
+-- US10.7.15: категория для лопастей рабочих колёс
+INSERT INTO component_category (name, level, path, sort_order, created_at, created_by)
+VALUES ('Лопасти', 1, '/Лопасти/', 5, NOW(), 'system');
