@@ -20,18 +20,19 @@ COMMENT ON TABLE article_sequence IS 'Счётчики артикулов по �
 COMMENT ON COLUMN article_sequence.next_value IS 'Следующее значение счётчика (выдаётся атомарно)';
 
 -- Счётчики для существующих типов продукции
+-- next_value = последний выданный номер, поэтому для новых типов стартуем с 0
 INSERT INTO article_sequence (prefix, next_value)
-SELECT DISTINCT UPPER(code_prefix), 1
+SELECT DISTINCT UPPER(code_prefix), 0
 FROM product_type
 WHERE code_prefix IS NOT NULL
   AND code_prefix <> '';
 
 -- Счётчики справочников: продолжаем после артикулов из примеров (US10.7.15)
 INSERT INTO article_sequence (prefix, next_value)
-SELECT 'CMP', COUNT(*) + 1 FROM component WHERE article IS NOT NULL;
+SELECT 'CMP', COUNT(*) FROM component WHERE article IS NOT NULL;
 
 INSERT INTO article_sequence (prefix, next_value)
-SELECT 'MAT', COUNT(*) + 1 FROM material WHERE article IS NOT NULL;
+SELECT 'MAT', COUNT(*) FROM material WHERE article IS NOT NULL;
 
 -- Артикул производителя (для покупных изделий), необязательный и неуникальный
 ALTER TABLE base_product_card
