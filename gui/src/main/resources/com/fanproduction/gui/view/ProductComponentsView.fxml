@@ -13,6 +13,7 @@
     <!-- Верхняя панель: выбор компонента и кнопки -->
     <HBox spacing="10" alignment="CENTER_LEFT">
         <Button fx:id="selectComponentButton" text="Выбрать компонент" onAction="#handleSelectComponent" prefWidth="150" />
+        <Button fx:id="refreshFromComponentsButton" text="🔄 Обновить из компонентов" onAction="#handleRefreshFromComponents" prefWidth="220" />
         <Label fx:id="selectedComponentLabel" text="Не выбран" style="-fx-text-fill: #0066cc;" />
         <Region HBox.hgrow="ALWAYS" />
         <Label text="Кол-во:" />

@@ -4,7 +4,6 @@ import com.fanproduction.core.enums.CardTemplateType;
 import com.fanproduction.gui.client.ComponentClient;
 import com.fanproduction.gui.client.MaterialClient;
 import com.fanproduction.gui.client.ProductCardClient;
-import com.fanproduction.gui.configurator.AxialWheelCardConfigurator;
 import com.fanproduction.gui.configurator.CardFieldConfigurator;
 import com.fanproduction.gui.configurator.CardFormConfigurator;
 import com.fanproduction.gui.configurator.FanCardConfigurator;
@@ -69,10 +68,34 @@ public class CardFormController {
 
     private final Map<String, Node> fieldControls = new HashMap<>();
     private final Map<String, FieldMetadataDto> fieldMetadata = new HashMap<>();
+    /** Заголовки секций формы: группа → Label (US10.7.5b). */
+    private final Map<String, Label> groupHeaders = new HashMap<>();
+
+    /** Поля каждой секции: группа → ключи полей. */
+    private final Map<String, java.util.List<String>> groupFieldKeys = new HashMap<>();
+
     private final Map<String, TextField> referenceFields = new HashMap<>();
     private final Map<String, Label> fieldLabels = new HashMap<>();
     private final Map<String, Label> fieldHints = new HashMap<>();
     private FieldVisibilityManager visibilityManager;
+
+    /** Идёт подстановка вычисленных значений — не перезапускать пересчёт (US10.7.3). */
+    private boolean applyingComputed = false;
+
+    /** Идёт программная подстановка (pullFrom, видимость) — не считаем правкой пользователя. */
+    private boolean programmaticUpdate = false;
+
+    /** Поля, для которых уже настроена синхронизация количества компонента. */
+    private final java.util.Set<String> quantitySyncInstalled = new java.util.HashSet<>();
+
+    /** Выбранные компоненты по полям: нужно для синхронизации количества. */
+    private final Map<String, Long> selectedComponentIds = new HashMap<>();
+
+    /** Вычисляемые поля, изменённые вручную: не перезаписываем до смены источников. */
+    /** Пересчёт вычисляемых полей (US10.7.6b). */
+    private com.fanproduction.gui.service.ComputedFieldEngine computedEngine;
+
+    private final java.util.Set<String> manuallyEditedComputed = new java.util.HashSet<>();
 
 
     public CardFormController(Stage owner, String cardType, ProductCardDto existingCard, Runnable onSaveCallback) {
@@ -174,14 +197,12 @@ public class CardFormController {
         // Пересчитываем видимость после загрузки (для existing-карточки)
         if (visibilityManager != null) {
             visibilityManager.recalcAll(collectAllValues());
+            updateGroupHeaders();
         }
 
         // Передаём зависимости в конфигураторы
         CardFieldConfigurator configurator = CardFormConfigurator.getConfigurator(cardType);
-        if (configurator instanceof AxialWheelCardConfigurator) {
-            ((AxialWheelCardConfigurator) configurator).setComponentsController(componentsTabController);
-            ((AxialWheelCardConfigurator) configurator).setParentController(this);
-        } else if (configurator instanceof FanCardConfigurator fanConf) {
+        if (configurator instanceof FanCardConfigurator fanConf) {
             Long versionId = resolveTemplateVersionId();
             fanConf.setTemplateVersionId(versionId);
             fanConf.markInitialized();  // сбрасываем флаг, запоминаем lastAutoMarking
@@ -347,6 +368,7 @@ public class CardFormController {
                 groupLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; "
                         + "-fx-text-fill: #2b5797; -fx-padding: 14 0 2 0;");
                 grid.add(groupLabel, 0, row, 2, 1);
+                groupHeaders.putIfAbsent(fieldGroup, groupLabel);
                 row++;
                 currentGroup = fieldGroup;
             }
@@ -383,6 +405,8 @@ public class CardFormController {
 
             grid.add(label, 0, row);
             grid.add(fieldContainer, 1, row);
+            groupFieldKeys.computeIfAbsent(fieldGroup, k -> new java.util.ArrayList<>())
+                    .add(field.getName());
             fieldControls.put(field.getName(), control);
             fieldMetadata.put(field.getName(), field);
             fieldLabels.put(field.getName(), label);
@@ -396,8 +420,9 @@ public class CardFormController {
             row++;
         }
 
-        // Для FAN: добавляем поле «Полная маркировка» последним
-        if (isFan) {
+        // Для FAN: добавляем поле «Полная маркировка» последним,
+        // но только если шаблон сам его не объявил (иначе будет дубль)
+        if (isFan && !fieldControls.containsKey("fullMarking")) {
             Label fmLabel = new Label("Полная маркировка *");
             fmLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #B71C1C;");
 
@@ -441,8 +466,241 @@ public class CardFormController {
         // Инициализируем visibilityManager и регистрируем все поля с условиями
         initVisibilityManager(fields);
 
+        // US10.7.5b: партнёрское и фирменное — взаимоисключающие
+        if (fieldControls.get("isPartnerProduction") instanceof CheckBox partner
+                && fieldControls.get("isOwnProduction") instanceof CheckBox own) {
+            partner.selectedProperty().addListener((obs, was, nowOn) -> {
+                if (Boolean.TRUE.equals(nowOn)) own.setSelected(false);
+            });
+            own.selectedProperty().addListener((obs, was, nowOn) -> {
+                if (Boolean.TRUE.equals(nowOn)) partner.setSelected(false);
+            });
+        }
+
+        updateGroupHeaders();
+
+        // US10.7.4d: поля, заполняемые из выбранного компонента (pullFrom),
+        // нельзя править вручную — иначе теряется связь с выбранным компонентом
+        java.util.Set<String> pullTargets = fieldMetadata.values().stream()
+                .filter(f -> f.getPullFrom() != null)
+                .flatMap(f -> f.getPullFrom().values().stream())
+                .collect(java.util.stream.Collectors.toSet());
+        for (String target : pullTargets) {
+            Node node = fieldControls.get(target);
+            if (node instanceof TextField tf) {
+                tf.setEditable(false);
+                tf.setStyle("-fx-background-color: #F0F0F0; -fx-text-fill: #333;");
+            }
+        }
+
         CardFormConfigurator.configure(cardType, fieldControls, fieldLabels, fieldHints, existingCard != null);
+
+        // US10.7.3: вычисляемые поля (COMPUTED) считаем сами — сервер только
+        // проверяет формулу, но не подставляет значения при вводе
+        setupComputedFields(fields);
+        setupQuantityBindings(fields);
+
         return grid;
+    }
+
+    /**
+     * US10.7.3: пересчёт COMPUTED-полей при изменении любого поля формы.
+     * <p>
+     * Формулы выполняет сервер (FormulaPreviewClient): DSL один для сервера
+     * и клиента, дублировать парсер не нужно. Первый расчёт запускается сразу
+     * после построения формы, дальше — с задержкой 400 мс после правки.
+     */
+    /**
+     * US10.7.5b: заголовок секции виден, только если в ней есть
+     * хотя бы одно видимое поле. Иначе при партнёрском колесе
+     * оставались пустые заголовки «Хаб» и «Лопатка».
+     */
+    private void updateGroupHeaders() {
+        groupHeaders.forEach((group, label) -> {
+            java.util.List<String> keys = groupFieldKeys.getOrDefault(group, java.util.List.of());
+            boolean anyVisible = keys.stream().anyMatch(key -> {
+                Node node = fieldControls.get(key);
+                return node != null && node.isVisible();
+            });
+            label.setVisible(anyVisible);
+            label.setManaged(anyVisible);
+        });
+    }
+
+    private void setupComputedFields(List<FieldMetadataDto> fields) {
+        computedEngine = new com.fanproduction.gui.service.ComputedFieldEngine(
+                new java.util.ArrayList<>(fields));
+
+        // US10.7.5f: в редактировании компоненты уже выбраны — включаем
+        // синхронизацию количества сразу, иначе изменение числа не применяется
+        if (existingCard != null && existingCard.getFields() != null) {
+            for (String key : fieldControls.keySet()) {
+                if (!key.endsWith("ComponentId")) {
+                    continue;
+                }
+                Object raw = existingCard.getFields().get(key);
+                if (raw instanceof Number number) {
+                    selectedComponentIds.put(key, number.longValue());
+                    attachQuantitySync(key);
+                }
+            }
+        }
+
+        List<FieldMetadataDto> computed = fields.stream()
+                .filter(f -> f.getFormula() != null && !f.getFormula().isBlank())
+                .toList();
+        if (computed.isEmpty()) {
+            return;
+        }
+
+        // сохранённые ручные правки и значения, загруженные в поля
+        if (existingCard != null) {
+            Object manual = existingCard.getFields() != null
+                    ? existingCard.getFields().get("__manualComputed")
+                    : null;
+            if (manual instanceof java.util.Collection<?> list) {
+                for (Object item : list) {
+                    if (item != null) {
+                        manuallyEditedComputed.add(String.valueOf(item));
+                    }
+                }
+            }
+            for (FieldMetadataDto f : computed) {
+                Node node = fieldControls.get(f.getName());
+                if (node instanceof TextField tf && tf.getText() != null && !tf.getText().isBlank()) {
+                    manuallyEditedComputed.add(f.getName());
+                }
+            }
+        }
+
+        final javafx.animation.PauseTransition debounce =
+                new javafx.animation.PauseTransition(javafx.util.Duration.millis(400));
+        debounce.setOnFinished(e -> recomputeComputedFields(computed, manuallyEditedComputed));
+
+        java.util.Set<String> computedKeys = computed.stream()
+                .map(FieldMetadataDto::getName)
+                .collect(java.util.stream.Collectors.toSet());
+
+        Runnable schedule = () -> {
+            if (!applyingComputed) {
+                debounce.playFromStart();
+            }
+        };
+
+        for (Map.Entry<String, Node> entry : fieldControls.entrySet()) {
+            String key = entry.getKey();
+            Node control = entry.getValue();
+
+            if ("fullMarking".equals(key)) {
+                continue;
+            }
+
+            boolean isComputed = computedKeys.contains(key);
+            Runnable onEdit = isComputed
+                    ? () -> manuallyEditedComputed.add(key)
+                    : () -> {
+                        // отменяем ручные правки только у полей, зависящих от изменённого
+                        manuallyEditedComputed.removeAll(computedEngine.dependentsOf(key));
+                        schedule.run();
+                    };
+
+            if (control instanceof TextField tf) {
+                tf.textProperty().addListener((obs, oldV, newV) -> {
+                    if (!applyingComputed && !programmaticUpdate) {
+                        onEdit.run();
+                    }
+                });
+            } else if (control instanceof TextArea ta) {
+                ta.textProperty().addListener((obs, oldV, newV) -> {
+                    if (!applyingComputed && !programmaticUpdate) {
+                        onEdit.run();
+                    }
+                });
+            } else if (control instanceof ComboBox<?> cb) {
+                cb.valueProperty().addListener((obs, oldV, newV) -> {
+                    if (!applyingComputed && !programmaticUpdate) {
+                        onEdit.run();
+                    }
+                });
+            } else if (control instanceof CheckBox ch) {
+                ch.selectedProperty().addListener((obs, oldV, newV) -> {
+                    if (!applyingComputed && !programmaticUpdate) {
+                        onEdit.run();
+                    }
+                });
+            }
+        }
+
+        // US10.7.6d: при открытии карточки маркировку не пересобираем —
+        // компоненты ещё не восстановлены, и частичный preview затёр бы сохранённое значение
+        if (existingCard == null) {
+            debounce.playFromStart();
+        }
+    }
+
+    /** Считает все COMPUTED-поля в фоновом потоке и подставляет результаты. */
+    /**
+     * Сортирует вычисляемые поля по зависимостям: поле, на которое ссылаются
+     * другие формулы, вычисляется раньше (US10.7.5q).
+     */
+    private List<FieldMetadataDto> sortByDependencies(List<FieldMetadataDto> fields) {
+        List<FieldMetadataDto> result = new java.util.ArrayList<>(fields);
+        result.sort(java.util.Comparator.comparingInt(f -> depth(f, fields, 0)));
+        return result;
+    }
+
+    private int depth(FieldMetadataDto field, List<FieldMetadataDto> all, int level) {
+        String formula = field.getFormula();
+        if (formula == null || level > 10) {
+            return 0;
+        }
+        int max = 0;
+        for (FieldMetadataDto other : all) {
+            if (other == field) continue;
+            if (formula.contains("FIELD('" + other.getName() + "')")) {
+                max = Math.max(max, 1 + depth(other, all, level + 1));
+            }
+        }
+        return max;
+    }
+
+    private void recomputeComputedFields(List<FieldMetadataDto> computed) {
+        recomputeComputedFields(computed, java.util.Set.of());
+    }
+
+    private void recomputeComputedFields(List<FieldMetadataDto> computed,
+                                         java.util.Set<String> skipKeys) {
+        if (computedEngine == null || computedEngine.isEmpty()) {
+            refreshFullMarkingSafe();
+            return;
+        }
+
+        // ручные правки передаём движку: он сам решит, что пересчитывать
+        computedEngine.clearManualEdits();
+        computedEngine.restoreManualEdits(skipKeys);
+
+        final Map<String, Object> values = collectAllValues();
+        new Thread(() -> {
+            Map<String, String> results = computedEngine.compute(values, (formula, vals) -> {
+                try {
+                    return com.fanproduction.gui.client.FormulaPreviewClient.preview(formula, vals);
+                } catch (Exception e) {
+                    return null;
+                }
+            });
+            if (results.isEmpty()) {
+                return;
+            }
+            javafx.application.Platform.runLater(() -> {
+                applyingComputed = true;
+                try {
+                    results.forEach((key, value) -> setFieldValue(key, value, false));
+                } finally {
+                    applyingComputed = false;
+                }
+                refreshFullMarkingSafe();
+            });
+        }, "computed-fields").start();
     }
 
     /**
@@ -472,6 +730,7 @@ public class CardFormController {
 
         // Первичный пересчёт — на основе текущих значений
         visibilityManager.recalcAll(collectAllValues());
+            updateGroupHeaders();
     }
 
     /**
@@ -496,6 +755,7 @@ public class CardFormController {
     private void recalcVisibility() {
         if (visibilityManager == null) return;
         visibilityManager.recalcAll(collectAllValues());
+            updateGroupHeaders();
     }
 
     /**
@@ -503,14 +763,26 @@ public class CardFormController {
      */
     private Map<String, Object> collectAllValues() {
         Map<String, Object> values = new HashMap<>();
+        // US10.7.5j: какие вычисляемые поля правились вручную — сохраняем вместе с карточкой
+        if (!manuallyEditedComputed.isEmpty()) {
+            values.put("__manualComputed", new java.util.ArrayList<>(manuallyEditedComputed));
+        }
+
 
         for (Map.Entry<String, Node> entry : fieldControls.entrySet()) {
             String key = entry.getKey();
             Node control = entry.getValue();
 
+            // US10.7.4: скрытые поля не сохраняем — иначе значения по умолчанию
+            // (температура, маркировка взрывозащиты) попадают в карточку
+            // при исполнении «C», где этих полей быть не должно
+            if (control != null && !control.isVisible()) {
+                continue;
+            }
+
             if (control instanceof TextField tf) {
                 String text = tf.getText() != null ? tf.getText().trim() : "";
-                if (!text.isEmpty()) values.put(key, text);
+                if (!text.isEmpty()) values.put(key, com.fanproduction.gui.util.NumberTextNormalizer.normalize(text));
             } else if (control instanceof ComboBox<?> cb) {
                 if (cb.getValue() != null) values.put(key, cb.getValue());
             } else if (control instanceof CheckBox ch) {
@@ -534,7 +806,22 @@ public class CardFormController {
         Node control = fieldControls.get(fieldName);
         if (control == null) return;
 
+        programmaticUpdate = true;
+        try {
         String textValue = value != null ? value.toString() : "";
+        // US10.7.5l: диагностика — кто программно перезаписывает вычисляемое поле
+        if (fieldMetadata.containsKey(fieldName)
+                && fieldMetadata.get(fieldName).getFormula() != null
+                && !applyingComputed && !silent) {
+            StringBuilder trace = new StringBuilder("[WRITE] " + fieldName + " = " + textValue);
+            StackTraceElement[] stack = Thread.currentThread().getStackTrace();
+            for (int k = 2; k < Math.min(stack.length, 8); k++) {
+                trace.append(" | ").append(stack[k].getClassName()).append(".")
+                        .append(stack[k].getMethodName()).append(":")
+                        .append(stack[k].getLineNumber());
+            }
+            log.info(trace.toString());
+        }
 
         if (control instanceof TextField textField) {
             if (!textField.getText().equals(textValue)) {
@@ -550,6 +837,9 @@ public class CardFormController {
             } else if (value != null) {
                 checkBox.setSelected(Boolean.parseBoolean(value.toString()));
             }
+        }
+        } finally {
+            programmaticUpdate = false;
         }
     }
 
@@ -642,6 +932,211 @@ public class CardFormController {
     /**
      *  Метод обновления FullMarking через кнопку.
      */
+    /** Перестроить полную маркировку, не падая при отсутствии конфигуратора. */
+    /**
+     * US10.7.5f: при изменении числа (например, «Количество лопастей»)
+     * обновляет количество уже добавленного компонента.
+     */
+    private void attachQuantitySync(String selectableKey) {
+        if (!quantitySyncInstalled.add(selectableKey)) {
+            return;
+        }
+        String quantityKey = com.fanproduction.gui.service.ComponentQuantityResolver
+                .quantityKeyFor(selectableKey);
+        if (quantityKey == null) {
+            return;
+        }
+        Node countControl = fieldControls.get(quantityKey);
+        if (!(countControl instanceof TextField tf)) {
+            return;
+        }
+        tf.textProperty().addListener((obs, oldV, newV) -> {
+            Long componentId = selectedComponentIds.get(selectableKey);
+            if (componentId != null) {
+                double quantity = com.fanproduction.gui.service.ComponentQuantityResolver
+                        .resolve(selectableKey, key -> com.fanproduction.gui.util.FieldValueExtractor
+                                .extract(fieldControls.get(key)));
+                componentManager.updateQuantityLocal(componentId, quantity);
+            }
+        });
+    }
+
+    /**
+     * US10.7.5f: количество компонента связано с полем через роль
+     * («Место установки»), а не через id — работает и при редактировании.
+     */
+    private void setupQuantityBindings(List<FieldMetadataDto> fields) {
+        java.util.Map<String, String> bindings =
+                com.fanproduction.gui.service.QuantityFieldBinding.build(fields);
+        bindings.forEach((quantityKey, role) -> {
+            Node node = fieldControls.get(quantityKey);
+            if (!(node instanceof TextField tf)) {
+                return;
+            }
+            tf.textProperty().addListener((obs, oldV, newV) -> {
+                if (programmaticUpdate || applyingComputed) {
+                    return;
+                }
+                updateQuantityByRole(role, parseQuantity(newV));
+            });
+        });
+    }
+
+    /** Количество по роли: меняем строку с таким «Местом установки». */
+    private void updateQuantityByRole(String role, double quantity) {
+        log.info("[QTY-BY-ROLE] role={}, quantity={}, rows={}", role, quantity,
+                componentsTabController != null ? componentsTabController.getItems().size() : -1);
+        if (componentsTabController == null || role == null) {
+            return;
+        }
+        for (var item : componentsTabController.getItems()) {
+            if (role.equals(item.getPosition())) {
+                componentManager.updateQuantityLocal(item.getComponentId(), quantity);
+                log.info("[QTY-BY-ROLE] matched id={} position={}", item.getComponentId(), item.getPosition());
+            }
+        }
+    }
+
+    /** Разбор количества из текста поля. */
+    private double parseQuantity(String text) {
+        if (text == null || text.isBlank()) {
+            return 1.0;
+        }
+        try {
+            double value = Double.parseDouble(text.trim().replace(',', '.'));
+            return value > 0 ? value : 1.0;
+        } catch (NumberFormatException e) {
+            return 1.0;
+        }
+    }
+
+    /**
+     * US10.7.14: обновить поля, подставленные из компонентов, по данным справочника.
+     * <p>
+     * Карточка хранит снимок данных компонента. Кнопка перечитывает выбранные
+     * компоненты и обновляет связанные поля (обозначение, материал), после чего
+     * пересобирает маркировку. Перед выполнением спрашиваем подтверждение:
+     * изменение компонента меняет документ.
+     */
+    public void refreshFromComponents() {
+        javafx.scene.control.Alert confirm = new javafx.scene.control.Alert(
+                javafx.scene.control.Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Обновить из компонентов");
+        confirm.setHeaderText("Изменение компонента приведёт к изменению карточки");
+        confirm.setContentText("Подтянуть актуальные данные компонентов и пересобрать маркировку?");
+        if (confirm.showAndWait().filter(b -> b.getButtonData() == javafx.scene.control.ButtonBar.ButtonData.OK_DONE)
+                .isEmpty()) {
+            return;
+        }
+
+        java.util.Map<String, Long> ids = new java.util.HashMap<>(selectedComponentIds);
+        if (existingCard != null && existingCard.getFields() != null) {
+            for (java.util.Map.Entry<String, Object> entry : existingCard.getFields().entrySet()) {
+                if (entry.getKey().endsWith("ComponentId") && entry.getValue() instanceof Number number) {
+                    ids.putIfAbsent(entry.getKey(), number.longValue());
+                }
+            }
+        }
+
+        java.util.Map<String, Long> idsByRole = new java.util.HashMap<>();
+        if (componentsTabController != null) {
+            for (var item : componentsTabController.getItems()) {
+                if (item.getPosition() != null) {
+                    idsByRole.put(item.getPosition(), item.getComponentId());
+                }
+            }
+        }
+        log.info("[REFRESH] строк в таблице: {}, полей с pullFrom: {}",
+                idsByRole.size(),
+                fieldMetadata.values().stream().filter(f -> f.getPullFrom() != null).count());
+        int updated = 0;
+        java.util.Set<String> changedFields = new java.util.HashSet<>();
+        try {
+            for (FieldMetadataDto field : fieldMetadata.values()) {
+                if (!"COMPONENT".equals(field.getReferenceType())) {
+                    continue;
+                }
+                java.util.Map<String, String> pullFrom = field.getPullFrom();
+                if (pullFrom == null || pullFrom.isEmpty()) {
+                    continue;
+                }
+                Long componentId = ids.get(field.getName());
+                if (componentId == null && field.getRole() != null) {
+                    componentId = idsByRole.get(field.getRole());
+                }
+                log.info("[REFRESH] поле={}, role={}, id={}", field.getName(), field.getRole(), componentId);
+                if (componentId == null) {
+                    continue;
+                }
+                var component = com.fanproduction.gui.client.ComponentClient.getComponentById(componentId);
+                java.util.Map<String, Object> source = new java.util.HashMap<>();
+                source.put("designation", component.getDesignation());
+                source.put("name", component.getName());
+                source.put("material", component.getMaterial());
+                source.put("vendorCode", component.getVendorCode());
+
+                for (java.util.Map.Entry<String, String> mapping : pullFrom.entrySet()) {
+                    Object value = source.get(mapping.getKey());
+                    if (value == null) {
+                        continue;
+                    }
+                    Object current = collectAllValues().get(mapping.getValue());
+                    if (!String.valueOf(value).equals(String.valueOf(current))) {
+                        setFieldValue(mapping.getValue(), value, true);
+                        changedFields.add(mapping.getValue());
+                        updated++;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            showAlert("Ошибка", "Не удалось обновить из компонентов: " + e.getMessage(),
+                    javafx.scene.control.Alert.AlertType.ERROR);
+            return;
+        }
+
+        boolean manualEditCancelled = false;
+        if (!changedFields.isEmpty() && computedEngine != null) {
+            for (String changed : changedFields) {
+                if (manuallyEditedComputed.containsAll(computedEngine.dependentsOf(changed))
+                        && !computedEngine.dependentsOf(changed).isEmpty()) {
+                    manualEditCancelled = true;
+                }
+                manuallyEditedComputed.removeAll(computedEngine.dependentsOf(changed));
+            }
+            refreshAllComputedFields();
+        }
+        refreshFullMarkingSafe();
+        showAlert("Обновление", updated == 0
+                        ? "Изменений нет — данные компонентов совпадают с карточкой"
+                        : "Обновлено полей: " + updated + ". Маркировка пересобрана"
+                        + (manualEditCancelled
+                        ? ". Формула пересобрана — ручная правка отменена"
+                        : ""),
+                javafx.scene.control.Alert.AlertType.INFORMATION);
+    }
+
+    private void refreshFullMarkingSafe() {
+        try {
+            CardFieldConfigurator configurator = CardFormConfigurator.getConfigurator(cardType);
+            if (configurator != null) {
+                configurator.refreshFullMarking(fieldControls);
+            }
+        } catch (Exception e) {
+            log.debug("refreshFullMarking: {}", e.getMessage());
+        }
+    }
+
+    /** Пересчитать все вычисляемые поля (после сброса ручных правок). */
+    private void refreshAllComputedFields() {
+        List<FieldMetadataDto> computed = fieldMetadata.values().stream()
+                .filter(f -> f.getFormula() != null && !f.getFormula().isBlank())
+                .toList();
+        if (!computed.isEmpty()) {
+            recomputeComputedFields(computed, manuallyEditedComputed);
+        } else {
+            refreshFullMarkingSafe();
+        }
+    }
     private void handleRefreshMarkingButton() {
         CardFieldConfigurator configurator = CardFormConfigurator.getConfigurator(cardType);
         if (configurator == null) {
@@ -650,7 +1145,9 @@ public class CardFormController {
         }
 
         try {
-            // Принудительно обновляем
+            // Принудительно обновляем: ручные правки полей сбрасываются
+            manuallyEditedComputed.clear();
+            refreshAllComputedFields();
             configurator.forceSetFullMarking(fieldControls);
 
             showAlert("Успешно", "Полная маркировка восстановлена до автоматического значения", Alert.AlertType.INFORMATION);
@@ -1150,9 +1647,6 @@ public class CardFormController {
         CardFieldConfigurator configurator = CardFormConfigurator.getConfigurator(cardType);
         if (configurator != null) {
             configurator.refreshFullMarking(fieldControls);
-            if (configurator instanceof AxialWheelCardConfigurator) {
-                ((AxialWheelCardConfigurator) configurator).refreshWheelFormula(fieldControls);
-            }
         }
     }
 
@@ -1212,7 +1706,18 @@ public class CardFormController {
                                 .anyMatch(item -> item.getComponentId().equals(selectedId));
                         if (!alreadyExists) {
                             String role = config.role() != null ? config.role() : "Компонент";
-                            componentManager.addLocal(selectedId, 1.0, role, null);
+                            double quantity = com.fanproduction.gui.service.ComponentQuantityResolver.resolve(
+                                    config.fieldName(),
+                                    key -> com.fanproduction.gui.util.FieldValueExtractor.extract(fieldControls.get(key)));
+                            log.info("[QTY] {} -> key={} value={} quantity={}",
+                                    config.fieldName(),
+                                    com.fanproduction.gui.service.ComponentQuantityResolver.quantityKeyFor(config.fieldName()),
+                                    com.fanproduction.gui.util.FieldValueExtractor.extract(fieldControls.get(
+                                            com.fanproduction.gui.service.ComponentQuantityResolver.quantityKeyFor(config.fieldName()))),
+                                    quantity);
+                            componentManager.addLocal(selectedId, quantity, role, null);
+                            attachQuantitySync(config.fieldName());
+                            selectedComponentIds.put(config.fieldName(), selectedId);
                         }
                     }
 

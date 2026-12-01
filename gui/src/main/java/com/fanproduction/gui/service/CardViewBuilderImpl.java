@@ -1,20 +1,17 @@
 package com.fanproduction.gui.service;
 
-import com.fanproduction.gui.client.AxialWheelClient;
 import com.fanproduction.gui.client.ComponentClient;
 import com.fanproduction.gui.client.MotorClient;
 import com.fanproduction.gui.client.MotorWheelClient;
+import com.fanproduction.gui.client.ProductCardClient;
 import com.fanproduction.gui.client.ProductMaterialClient;
-import com.fanproduction.gui.client.RadialWheelClient;
 import com.fanproduction.gui.dto.metadata.FieldMetadataDto;
-import com.fanproduction.gui.dto.response.AxialWheelDto;
 import com.fanproduction.gui.dto.response.ComponentDto;
 import com.fanproduction.gui.dto.response.DynamicFormFieldDto;
 import com.fanproduction.gui.dto.response.DynamicFormMetadataDto;
 import com.fanproduction.gui.dto.response.MotorDto;
 import com.fanproduction.gui.dto.response.MotorWheelDto;
 import com.fanproduction.gui.dto.response.ProductCardDto;
-import com.fanproduction.gui.dto.response.RadialWheelDto;
 import com.fanproduction.gui.dto.view.CardViewField;
 import com.fanproduction.gui.dto.view.CardViewLayout;
 import com.fanproduction.gui.dto.view.CardViewSection;
@@ -82,27 +79,52 @@ public class CardViewBuilderImpl implements CardViewBuilder {
         Map<String, Object> fields = card.getFields();
         if (fields == null) return card.getName();
 
-        String fanType = str(fields.get("fanType"));
+        String typeName = resolveProductTypeName(fields);
         String fullMarking = str(fields.get("fullMarking"));
 
-        if (fanType != null && fullMarking != null) {
-            return fanType + " " + fullMarking;
+        if (typeName != null && fullMarking != null) {
+            return typeName + " " + fullMarking;
         }
-        if (fanType != null) return fanType;
-        if (fullMarking != null) return "Вентилятор " + fullMarking;
+        if (fullMarking != null) return fullMarking;
+        if (typeName != null) return typeName;
         return card.getName();
     }
 
+    /**
+     * US10.7.5a: имя типа продукции по {@code productTypeId} карточки.
+     * <p>
+     * Нужно, чтобы в просмотре было «Колесо осевое», а не «Вентилятор»
+     * для любой карточки, созданной по шаблону.
+     */
+    private String resolveProductTypeName(Map<String, Object> fields) {
+        Object typeId = fields.get("productTypeId");
+        if (typeId == null) {
+            return null;
+        }
+        try {
+            Long id = typeId instanceof Number n ? n.longValue() : Long.valueOf(String.valueOf(typeId));
+            var type = com.fanproduction.gui.client.ProductTypeClient.getTypeById(id);
+            if (type == null) {
+                return null;
+            }
+            return type.getName() != null && !type.getName().isBlank()
+                    ? type.getName()
+                    : type.getDesignation();
+        } catch (Exception e) {
+            log.debug("Не удалось определить тип продукции: {}", e.getMessage());
+            return null;
+        }
+    }
     private List<CardViewField> buildFanHeader(ProductCardDto card) {
         List<CardViewField> header = new ArrayList<>();
         Map<String, Object> fields = card.getFields() != null ? card.getFields() : Map.of();
 
-        addIfNotEmpty(header, "Тип карточки", "Вентилятор");
-        addIfNotEmpty(header, "Тип вентилятора", str(fields.get("fanType")));
-        addIfNotEmpty(header, "Вид вентилятора", str(fields.get("fanSubtype")));
+        // US10.7.6a: тип карточки — реальный тип продукции, без «Вентилятор»
+        String typeName = resolveProductTypeName(fields);
+        addIfNotEmpty(header, "Тип карточки", typeName != null ? typeName : "Изделие по шаблону");
         addIfNotEmpty(header, "Серия", str(fields.get("series")));
         addIfNotEmpty(header, "Полная маркировка", str(fields.get("fullMarking")));
-        addIfNotEmpty(header, "Код", card.getCode());
+        addIfNotEmpty(header, "Артикул", card.getCode());
         if (card.getCreatedAt() != null) {
             addIfNotEmpty(header, "Дата создания", card.getCreatedAt().format(DATE_FORMATTER));
         }
@@ -153,6 +175,9 @@ public class CardViewBuilderImpl implements CardViewBuilder {
 
             if (TECHNICAL_FIELDS.contains(fieldDef.getKey())) continue;
             if (HEADER_FIELDS.contains(fieldDef.getKey())) continue;
+
+            // US10.7.4c: не показываем поля, скрытые условием при текущих значениях
+            if (!CardFieldVisibility.isVisible(fieldDef, fields)) continue;
 
             Object rawValue = fields.get(fieldDef.getKey());
             String formatted = formatValue(rawValue);
@@ -235,7 +260,7 @@ public class CardViewBuilderImpl implements CardViewBuilder {
         Map<String, Object> fields = card.getFields() != null ? card.getFields() : Map.of();
 
         addIfNotEmpty(header, "Наименование", card.getName());
-        addIfNotEmpty(header, "Код", card.getCode());
+        addIfNotEmpty(header, "Артикул", card.getCode());
         addIfNotEmpty(header, "Тип карточки", getCardTypeDisplay(card.getCardType()));
         addIfNotEmpty(header, "Полная маркировка", str(fields.get("fullMarking")));
         if (card.getCreatedAt() != null) {
@@ -443,40 +468,41 @@ public class CardViewBuilderImpl implements CardViewBuilder {
         }
     }
 
+    /** Осевое колесо — динамическая карточка (US10.7.2). */
     private CardViewSubsection buildAxialWheelSection(Long id) {
-        try {
-            AxialWheelDto wheel = AxialWheelClient.getById(id);
-            if (wheel == null) return null;
-
-            List<CardViewField> fields = new ArrayList<>();
-            addIfNotEmpty(fields, "Маркировка", wheel.getFullMarking());
-            addIfNotEmpty(fields, "Типоразмер", formatDouble(wheel.getSize()));
-            addIfNotEmpty(fields, "Диаметр колеса (мм)", formatInt(wheel.getWheelDiameter()));
-            addIfNotEmpty(fields, "Количество лопаток", formatInt(wheel.getBladeCount()));
-            addIfNotEmpty(fields, "Угол установки", formatInt(wheel.getBladeAngle()));
-            addIfNotEmpty(fields, "Материал лопатки", wheel.getBladeMaterial());
-
-            return fields.isEmpty() ? null : new CardViewSubsection("Колесо осевое", fields);
-        } catch (Exception e) {
-            log.warn("Не удалось загрузить AXIAL_WHEEL id={}: {}", id, e.getMessage());
-            return null;
-        }
+        return buildRoleSection(id, "Колесо осевое");
     }
 
+    /** Радиальное колесо — динамическая карточка (US10.7.2). */
     private CardViewSubsection buildRadialWheelSection(Long id) {
+        return buildRoleSection(id, "Колесо радиальное");
+    }
+
+    /**
+     * US10.7.2: колесо стало динамической карточкой, поэтому показываем
+     * её маркировку и все заполненные поля — без знания о конкретных колонках.
+     */
+    private CardViewSubsection buildRoleSection(Long id, String title) {
         try {
-            RadialWheelDto wheel = RadialWheelClient.getById(id);
-            if (wheel == null) return null;
+            var response = ProductCardClient.getCardById(id);
+            if (response == null || !response.isSuccess() || response.getData() == null) {
+                return null;
+            }
+            ProductCardDto card = response.getData();
 
             List<CardViewField> fields = new ArrayList<>();
-            addIfNotEmpty(fields, "Маркировка", wheel.getFullMarking());
-            addIfNotEmpty(fields, "Размер", formatDouble(wheel.getSize()));
-            addIfNotEmpty(fields, "Тип лопаток", wheel.getBladeType());
-            addIfNotEmpty(fields, "Ступица", wheel.getHubType());
+            addIfNotEmpty(fields, "Маркировка", card.getName());
+            if (card.getFields() != null) {
+                card.getFields().forEach((key, value) -> {
+                    if (value != null && !String.valueOf(value).isBlank()) {
+                        addIfNotEmpty(fields, key, String.valueOf(value));
+                    }
+                });
+            }
 
-            return fields.isEmpty() ? null : new CardViewSubsection("Колесо радиальное", fields);
+            return fields.isEmpty() ? null : new CardViewSubsection(title, fields);
         } catch (Exception e) {
-            log.warn("Не удалось загрузить RADIAL_WHEEL id={}: {}", id, e.getMessage());
+            log.warn("Не удалось загрузить карточку \"{}\" id={}: {}", title, id, e.getMessage());
             return null;
         }
     }
@@ -682,5 +708,39 @@ public class CardViewBuilderImpl implements CardViewBuilder {
         } catch (IllegalArgumentException e) {
             return cardType;
         }
+    }
+    /**
+     * Проверка {@code visibleIf} для просмотра карточки (US10.7.4b).
+     * <p>
+     * Повторяет семантику формы: если условие не выполняется, поле
+     * не показывается, даже если значение сохранилось в карточке раньше.
+     */
+    private boolean isVisibleForValues(DynamicFormFieldDto fieldDef, Map<String, Object> values) {
+        var condition = fieldDef.getVisibleIf();
+        if (condition == null) {
+            return true;
+        }
+        Object actual = values.get(condition.getField());
+        String operator = condition.getOperator() != null ? condition.getOperator() : "EQUALS";
+
+        return switch (operator) {
+            case "EMPTY" -> actual == null || String.valueOf(actual).isBlank();
+            case "NOT_EMPTY" -> actual != null && !String.valueOf(actual).isBlank();
+            case "NOT_EQUALS" -> !sameValue(actual, condition.getValue());
+            case "IN" -> condition.getValues() != null
+                    && condition.getValues().stream().anyMatch(v -> sameValue(actual, v));
+            default -> sameValue(actual, condition.getValue());
+        };
+    }
+
+    /** Сравнение «как в форме»: булевы и строки приводятся к строке. */
+    private boolean sameValue(Object actual, Object expected) {
+        if (actual == null || expected == null) {
+            return actual == expected;
+        }
+        if (actual instanceof Boolean a && expected instanceof Boolean b) {
+            return a.equals(b);
+        }
+        return String.valueOf(actual).equals(String.valueOf(expected));
     }
 }
