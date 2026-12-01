@@ -34,10 +34,10 @@ public class ComponentEntity {
     @Column(name = "designation", nullable = false, length = 100)
     private String designation;
 
-    @Column(name = "vendor_code", length = 100)
     /** Внутренний артикул: CMP-/MAT- (US10.7.15). */
+    @Column(name = "article", length = 30)
     private String article;
-
+    @Column(name = "vendor_code", length = 100)
     private String vendorCode;
 
     @Column(name = "unit_id", nullable = false)

@@ -49,10 +49,10 @@ public class MaterialEntity {
     @Column(name = "density")
     private Double density;
 
-    @Column(name = "vendor_code", length = 100)
     /** Внутренний артикул: CMP-/MAT- (US10.7.15). */
+    @Column(name = "article", length = 30)
     private String article;
-
+    @Column(name = "vendor_code", length = 100)
     private String vendorCode;
 
     @Column(name = "min_order")
