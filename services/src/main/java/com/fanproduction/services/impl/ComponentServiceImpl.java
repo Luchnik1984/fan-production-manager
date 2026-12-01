@@ -27,6 +27,7 @@ public class ComponentServiceImpl extends BaseValidationService implements Compo
 
     private final ComponentClassRepository componentClassRepository;
     private final ComponentRepository componentRepository;
+    private final com.fanproduction.services.article.ArticleGenerator articleGenerator;
     private final ProductComponentRepository productComponentRepository;
     private final UnitOfMeasureRepository unitOfMeasureRepository;
     private final ComponentCategoryRepository componentCategoryRepository;
@@ -214,6 +215,10 @@ public class ComponentServiceImpl extends BaseValidationService implements Compo
     @Override
     @Transactional
     public ComponentEntity createComponent(ComponentEntity component) {
+        // US10.7.15: артикул генерируется, если не указан
+        if (component.getArticle() == null || component.getArticle().isBlank()) {
+            component.setArticle(articleGenerator.next("CMP"));
+        }
         // Проверяем существование класса
         componentClassRepository.findById(component.getClassId())
                 .orElseThrow(() -> new IllegalArgumentException("Класс компонента не найден: " + component.getClassId()));
