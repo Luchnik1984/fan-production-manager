@@ -455,6 +455,8 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
         grid.add(formFields.designation(), 1, row++);
         grid.add(new Label("Артикул внутренний:"), 0, row);
         grid.add(formFields.article(), 1, row++);
+        grid.add(new Label("Артикул продавца:"), 0, row);
+        grid.add(formFields.vendorCode(), 1, row++);
         grid.add(new Label("Единица измерения:*"), 0, row);
         grid.add(formFields.unit(), 1, row++);
         grid.add(new Label("Масса (кг):"), 0, row);

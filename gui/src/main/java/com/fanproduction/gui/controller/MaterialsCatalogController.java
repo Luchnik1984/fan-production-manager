@@ -469,6 +469,8 @@ public class MaterialsCatalogController extends BaseCatalogController<MaterialDt
         grid.add(formFields.materialType(), 1, row++);
         grid.add(new Label("Артикул внутренний:"), 0, row);
         grid.add(formFields.article(), 1, row++);
+        grid.add(new Label("Артикул продавца:"), 0, row);
+        grid.add(formFields.vendorCode(), 1, row++);
         grid.add(new Label("Единица измерения:*"), 0, row);
         grid.add(formFields.unit(), 1, row++);
         grid.add(new Label("Плотность (кг/м³):"), 0, row);
