@@ -385,7 +385,7 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
         designationField.setPromptText("Обозначение (например: SM1210)");
 
         TextField vendorCodeField = new TextField();
-        vendorCodeField.setPromptText("Артикул производителя");
+        vendorCodeField.setPromptText("Артикул (необязательно)");
 
         GroupedComboBox<UnitOfMeasureDto> unitCombo = CatalogHelper.createUnitCombo(allUnits);
 
