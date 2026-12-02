@@ -216,6 +216,9 @@ public class ComponentServiceImpl extends BaseValidationService implements Compo
     @Transactional
     public ComponentEntity createComponent(ComponentEntity component) {
         // пустой набор характеристик храним как null (как в примерах миграции)
+        if (component.getDescription() != null && component.getDescription().isBlank()) {
+            component.setDescription(null);
+        }
         if (component.getTechnicalSpecs() != null && component.getTechnicalSpecs().isEmpty()) {
             component.setTechnicalSpecs(null);
         }
