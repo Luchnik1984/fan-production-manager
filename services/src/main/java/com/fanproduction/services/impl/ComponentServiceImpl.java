@@ -215,6 +215,10 @@ public class ComponentServiceImpl extends BaseValidationService implements Compo
     @Override
     @Transactional
     public ComponentEntity createComponent(ComponentEntity component) {
+        // пустой набор характеристик храним как null (как в примерах миграции)
+        if (component.getTechnicalSpecs() != null && component.getTechnicalSpecs().isEmpty()) {
+            component.setTechnicalSpecs(null);
+        }
         // US10.7.15: артикул генерируется, если не указан
         if (component.getArticle() == null || component.getArticle().isBlank()) {
             component.setArticle(articleGenerator.next("CMP"));

@@ -180,6 +180,7 @@ public class MaterialController extends BaseController {
         try {
             validateMaterialDto(dto);
             MaterialEntity entity = toEntity(dto);
+            entity.setCreatedBy(getCurrentUser());
             MaterialEntity saved = materialService.createMaterial(entity);
             return ApiResponse.success(toMaterialDto(saved));  // ← ИСПРАВЛЕНО
         } catch (IllegalArgumentException e) {
@@ -194,6 +195,7 @@ public class MaterialController extends BaseController {
         try {
             validateMaterialDto(dto);
             MaterialEntity entity = toEntity(dto);
+            entity.setCreatedBy(getCurrentUser());
             MaterialEntity updated = materialService.updateMaterial(id, entity);
             return ApiResponse.success(toMaterialDto(updated));
         } catch (IllegalArgumentException e) {
