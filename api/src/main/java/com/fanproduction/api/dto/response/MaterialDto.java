@@ -25,6 +25,9 @@ public class MaterialDto {
     private String unitCode;
     private String unitName;
     private Double density;
+    /** Внутренний артикул: CMP-/MAT- (US10.7.15). */
+    private String article;
+
     private String vendorCode;
     private Double minOrder;
     private String description;

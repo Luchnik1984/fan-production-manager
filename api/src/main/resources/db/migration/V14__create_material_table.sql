@@ -25,3 +25,7 @@ CREATE INDEX IF NOT EXISTS idx_material_unit_id ON material(unit_id);
 CREATE INDEX IF NOT EXISTS idx_material_type ON material(material_type);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_material_vendor_code_unique ON material(vendor_code);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_material_unique ON material(class_id, name, standard, specification);
+-- US10.7.15: внутренний артикул материала (MAT-000001)
+ALTER TABLE material ADD COLUMN article VARCHAR(30);
+CREATE UNIQUE INDEX idx_material_article_unique ON material (article);
+COMMENT ON COLUMN material.article IS 'Внутренний артикул: MAT-000001, неизменяемый';

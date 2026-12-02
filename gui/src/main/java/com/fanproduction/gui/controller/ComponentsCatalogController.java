@@ -46,6 +46,7 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
     private record ComponentFormFields(
             TextField name,
             TextField designation,
+        TextField article,
             TextField vendorCode,
             GroupedComboBox<UnitOfMeasureDto> unit,
             TextArea description,
@@ -72,7 +73,7 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
         classNameColumn.setCellFactory(column -> TooltipUtil.createTooltipCell());
 
         vendorCodeColumn.setCellValueFactory(cellData -> new SimpleStringProperty(
-                cellData.getValue().getVendorCode() != null ? cellData.getValue().getVendorCode() : ""));
+                cellData.getValue().getArticle() != null ? cellData.getValue().getArticle() : ""));
         vendorCodeColumn.setCellFactory(column -> TooltipUtil.createTooltipCell());
 
         unitColumn.setCellValueFactory(cellData -> new SimpleStringProperty(
@@ -384,9 +385,15 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
         designationField.setPromptText("Обозначение (например: SM1210)");
 
         TextField vendorCodeField = new TextField();
-        vendorCodeField.setPromptText("Артикул производителя");
+        vendorCodeField.setPromptText("Артикул (необязательно)");
 
         GroupedComboBox<UnitOfMeasureDto> unitCombo = CatalogHelper.createUnitCombo(allUnits);
+
+        TextField articleField = new TextField();
+        articleField.setPromptText("Присвоится после сохранения");
+        articleField.setEditable(false);
+        articleField.setFocusTraversable(false);
+        articleField.setStyle("-fx-control-inner-background: #f3f3f3;");
 
         TextArea descriptionField = new TextArea();
         descriptionField.setPromptText("Описание");
@@ -403,6 +410,7 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
         return new ComponentFormFields(
                 nameField,
                 designationField,
+                articleField,
                 vendorCodeField,
                 unitCombo,
                 descriptionField,
@@ -445,7 +453,9 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
         grid.add(formFields.name(), 1, row++);
         grid.add(new Label("Обозначение:"), 0, row);
         grid.add(formFields.designation(), 1, row++);
-        grid.add(new Label("Артикул:"), 0, row);
+        grid.add(new Label("Артикул внутренний:"), 0, row);
+        grid.add(formFields.article(), 1, row++);
+        grid.add(new Label("Артикул продавца:"), 0, row);
         grid.add(formFields.vendorCode(), 1, row++);
         grid.add(new Label("Единица измерения:*"), 0, row);
         grid.add(formFields.unit(), 1, row++);
@@ -517,6 +527,7 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
         // Заполнение текстовых полей
         fillTextField(formFields.name(), existing.getName());
         fillTextField(formFields.designation(), existing.getDesignation());
+        formFields.article().setText(existing.getArticle() != null ? existing.getArticle() : "");
         fillTextField(formFields.vendorCode(), existing.getVendorCode());
 
         if (existing.getWeightKg() != null) {

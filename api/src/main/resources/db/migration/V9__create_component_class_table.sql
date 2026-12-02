@@ -32,3 +32,13 @@ INSERT INTO component_class (category_id, name, description, unit_id, created_at
 SELECT c.id, 'Клеммные коробки универсальные', 'IP65, пластик', u.id, NOW(), 'system'
 FROM component_category c, unit_of_measure u
 WHERE c.name = 'Клеммные коробки' AND u.code = 'шт';
+-- US10.7.15: классы хабов и лопастей осевых колёс
+INSERT INTO component_class (category_id, name, description, unit_id, created_at, created_by)
+SELECT c.id, 'Хабы осевых колёс', 'Ступицы-хабы для осевых колёс', u.id, NOW(), 'system'
+FROM component_category c, unit_of_measure u
+WHERE c.name = 'Ступицы болтовые' AND u.code = 'шт';
+
+INSERT INTO component_class (category_id, name, description, unit_id, created_at, created_by)
+SELECT c.id, 'Лопасти осевых колёс', 'Лопасти для осевых колёс', u.id, NOW(), 'system'
+FROM component_category c, unit_of_measure u
+WHERE c.name = 'Лопасти' AND u.code = 'шт';

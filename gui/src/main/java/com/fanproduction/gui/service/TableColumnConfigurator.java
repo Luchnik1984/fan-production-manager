@@ -62,17 +62,17 @@ public class TableColumnConfigurator {
             case "AXIAL_WHEEL":
                 columns.add(createStringColumn("Производитель", "manufacturer", 120));
                 columns.add(createStringColumn("Маркировка", "marking", 120));
-                columns.add(createStringColumn("Тип лопаток", "bladeType", 100));
+                columns.add(createStringColumn("Тип лопастей", "bladeType", 100));
                 columns.add(createStringColumn("Типоразмер", "size", 80));
                 columns.add(createStringColumn("Диаметр", "wheelDiameter", 80));
-                columns.add(createStringColumn("Лопатки", "bladeCount", 80));
+                columns.add(createStringColumn("Лопасти", "bladeCount", 80));
                 columns.add(createStringColumn("Материал", "bladeMaterial", 80));
                 break;
 
             case "RADIAL_WHEEL":
                 columns.add(createStringColumn("Производитель", "manufacturer", 120));
                 columns.add(createStringColumn("Маркировка", "marking", 120));
-                columns.add(createStringColumn("Тип лопаток", "bladeType", 120));
+                columns.add(createStringColumn("Тип лопастей", "bladeType", 120));
                 columns.add(createStringColumn("Размер", "size", 80));
                 columns.add(createStringColumn("Ступица", "hubType", 100));
                 columns.add(createStringColumn("Масса (кг)", "weightKg", 80));
@@ -80,7 +80,7 @@ public class TableColumnConfigurator {
 
             case "MOTOR_WHEEL":
                 columns.add(createStringColumn("Производитель", "manufacturer", 120));
-                columns.add(createStringColumn("Тип лопаток", "bladeType", 120));
+                columns.add(createStringColumn("Тип лопастей", "bladeType", 120));
                 columns.add(createStringColumn("Размер", "size", 80));
                 columns.add(createStringColumn("Полюсов", "poles", 80));
                 columns.add(createStringColumn("Напряжение (В)", "voltage", 90));

@@ -17,7 +17,7 @@ public interface MotorWheelCardRepository extends JpaRepository<MotorWheelCardEn
     List<MotorWheelCardEntity> findBySize(Integer size);
 
     /**
-     * Поиск по типу лопаток
+     * Поиск по типу лопастей
      */
     List<MotorWheelCardEntity> findByBladeType(String bladeType);
 

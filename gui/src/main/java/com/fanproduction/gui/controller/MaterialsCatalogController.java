@@ -44,6 +44,7 @@ public class MaterialsCatalogController extends BaseCatalogController<MaterialDt
     private record MaterialFormFields(
             TextField name,
             TextField designation,
+        TextField article,
             TextField standard,
             TextField specification,
             TextField materialType,
@@ -86,7 +87,7 @@ public class MaterialsCatalogController extends BaseCatalogController<MaterialDt
         materialTypeColumn.setCellFactory(column -> TooltipUtil.createTooltipCell());
 
         vendorCodeColumn.setCellValueFactory(cellData -> new SimpleStringProperty(
-                cellData.getValue().getVendorCode() != null ? cellData.getValue().getVendorCode() : ""));
+                cellData.getValue().getArticle() != null ? cellData.getValue().getArticle() : ""));
         vendorCodeColumn.setCellFactory(column -> TooltipUtil.createTooltipCell());
 
         descriptionColumn.setCellValueFactory(cellData -> new SimpleStringProperty(
@@ -401,6 +402,12 @@ public class MaterialsCatalogController extends BaseCatalogController<MaterialDt
 
         GroupedComboBox<UnitOfMeasureDto> unitCombo = CatalogHelper.createUnitCombo(allUnits);
 
+        TextField articleField = new TextField();
+        articleField.setPromptText("Присвоится после сохранения");
+        articleField.setEditable(false);
+        articleField.setFocusTraversable(false);
+        articleField.setStyle("-fx-control-inner-background: #f3f3f3;");
+
         TextArea descriptionField = new TextArea();
         descriptionField.setPromptText("Описание");
         descriptionField.setPrefRowCount(3);
@@ -409,6 +416,7 @@ public class MaterialsCatalogController extends BaseCatalogController<MaterialDt
         return new MaterialFormFields(
                 nameField,
                 designationField,
+                articleField,
                 standardField,
                 specificationField,
                 materialTypeField,
@@ -459,7 +467,9 @@ public class MaterialsCatalogController extends BaseCatalogController<MaterialDt
         grid.add(formFields.specification(), 1, row++);
         grid.add(new Label("Тип материала:"), 0, row);
         grid.add(formFields.materialType(), 1, row++);
-        grid.add(new Label("Артикул:"), 0, row);
+        grid.add(new Label("Артикул внутренний:"), 0, row);
+        grid.add(formFields.article(), 1, row++);
+        grid.add(new Label("Артикул продавца:"), 0, row);
         grid.add(formFields.vendorCode(), 1, row++);
         grid.add(new Label("Единица измерения:*"), 0, row);
         grid.add(formFields.unit(), 1, row++);

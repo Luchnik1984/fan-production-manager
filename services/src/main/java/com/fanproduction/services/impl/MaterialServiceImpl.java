@@ -28,6 +28,7 @@ public class MaterialServiceImpl extends BaseValidationService implements Materi
     private final MaterialCategoryRepository materialCategoryRepository;
     private final MaterialClassRepository materialClassRepository;
     private final MaterialRepository materialRepository;
+    private final com.fanproduction.services.article.ArticleGenerator articleGenerator;
     private final ProductMaterialRequirementRepository productMaterialRequirementRepository;
     private final UnitOfMeasureRepository unitOfMeasureRepository;
 
@@ -216,6 +217,10 @@ public class MaterialServiceImpl extends BaseValidationService implements Materi
     @Override
     @Transactional
     public MaterialEntity createMaterial(MaterialEntity material) {
+        // US10.7.15: артикул генерируется, если не указан
+        if (material.getArticle() == null || material.getArticle().isBlank()) {
+            material.setArticle(articleGenerator.next("MAT"));
+        }
         // Проверка существования класса
         materialClassRepository.findById(material.getClassId())
                 .orElseThrow(() -> new IllegalArgumentException("Класс материала не найден"));

@@ -513,7 +513,7 @@ public class CardFormController {
     /**
      * US10.7.5b: заголовок секции виден, только если в ней есть
      * хотя бы одно видимое поле. Иначе при партнёрском колесе
-     * оставались пустые заголовки «Хаб» и «Лопатка».
+     * оставались пустые заголовки «Хаб» и «Лопасть».
      */
     private void updateGroupHeaders() {
         groupHeaders.forEach((group, label) -> {
@@ -990,7 +990,7 @@ public class CardFormController {
             return;
         }
         for (var item : componentsTabController.getItems()) {
-            if (role.equals(item.getPosition())) {
+            if (com.fanproduction.gui.util.RoleNames.matches("Лопасть", item.getPosition())) {
                 componentManager.updateQuantityLocal(item.getComponentId(), quantity);
                 log.info("[QTY-BY-ROLE] matched id={} position={}", item.getComponentId(), item.getPosition());
             }
@@ -1488,7 +1488,7 @@ public class CardFormController {
                 loadComponentDesignation(((Number) hubComponentId).longValue(), "hubName");
             }
         } else if ("AXIAL_WHEEL".equals(cardType)) {
-            // Лопатка
+            // Лопасть
             Object bladeId = fields.get("bladeComponentId");
             if (bladeId instanceof Number) {
                 loadComponentDesignation(((Number) bladeId).longValue(), "bladeName");
@@ -1601,7 +1601,7 @@ public class CardFormController {
         if (role != null && !role.isEmpty()) {
             List<ProductComponentItemDto> toRemove = new ArrayList<>();
             for (ProductComponentItemDto item : componentsTabController.getItems()) {
-                if (role.equals(item.getPosition())) {
+                if (com.fanproduction.gui.util.RoleNames.matches(role, item.getPosition())) {
                     toRemove.add(item);
                 }
             }
@@ -1623,16 +1623,16 @@ public class CardFormController {
 
     /**
      * Обработчик изменения количества компонента в таблице.
-     * Если карточка осевого колеса и компонент — лопатка, обновляем поле bladeCount.
+     * Если карточка осевого колеса и компонент — лопасть, обновляем поле bladeCount.
      */
     public void onComponentQuantityUpdated(Long componentId, Double newQuantity) {
         if (!"AXIAL_WHEEL".equals(cardType)) return;
         if (componentsTabController == null) return;
 
-        // Ищем компонент с таким ID и ролью "Лопатка рабочего колеса"
+        // Ищем компонент с таким ID и ролью "Лопасть рабочего колеса"
         ProductComponentItemDto bladeComponent = null;
         for (ProductComponentItemDto item : componentsTabController.getItems()) {
-            if (item.getComponentId().equals(componentId) && "Лопатка рабочего колеса".equals(item.getPosition())) {
+            if (item.getComponentId().equals(componentId) && com.fanproduction.gui.util.RoleNames.matches("Лопасть", item.getPosition())) {
                 bladeComponent = item;
                 break;
             }

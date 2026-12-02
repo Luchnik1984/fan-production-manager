@@ -165,6 +165,7 @@ public class ComponentController extends BaseController {
         try {
             validateComponentDto(dto);
             ComponentEntity entity = toEntity(dto);
+            entity.setCreatedBy(getCurrentUser());
             ComponentEntity saved = componentService.createComponent(entity);
             return ApiResponse.success(toDto(saved));
         } catch (IllegalArgumentException e) {
@@ -332,6 +333,7 @@ public class ComponentController extends BaseController {
                 .classId(entity.getClassId())
                 .name(entity.getName())
                 .designation(entity.getDesignation())
+                .article(entity.getArticle())
                 .vendorCode(entity.getVendorCode())
                 .unitId(entity.getUnitId())
                 .description(entity.getDescription())

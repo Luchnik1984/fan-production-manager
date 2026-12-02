@@ -43,6 +43,10 @@ public class FanCardConfigurator implements CardFieldConfigurator {
     private volatile boolean initializing = false;
     private volatile boolean updatingFromPreview = false;
 
+    /** Номер последнего запроса preview: ответы старых запросов игнорируются (US10.7.5o). */
+    private final java.util.concurrent.atomic.AtomicLong previewGeneration =
+            new java.util.concurrent.atomic.AtomicLong();
+
     private PauseTransition debounceTimer;
     private TextField fullMarkingFieldRef;
     private Map<String, Node> fieldControlsRef;
@@ -102,7 +106,7 @@ public class FanCardConfigurator implements CardFieldConfigurator {
         lastAutoMarking = currentMarking;
         initializing = false;
 
-        log.info("markInitialized: currentMarking='{}'", currentMarking);
+        log.debug("markInitialized: currentMarking='{}'", currentMarking);
 
         // US10.7.5e: сохранённая маркировка считается автоматической.
         // Раньше несовпадение с preview включало manualOverride навсегда,
@@ -174,18 +178,26 @@ public class FanCardConfigurator implements CardFieldConfigurator {
 
         final TextField finalFmField = fmField;
         final Map<String, Object> values = collectValues(fieldControls, "fullMarking");
-        log.info("[MARKING] hub={}, formula={}, manualOverride={}, force={}",
+        final long generation = previewGeneration.incrementAndGet();
+        log.debug("[MARKING] hub={}, formula={}, manualOverride={}, force={}",
                 values.get("hubDesignation"), values.get("wheelFormula"), manualOverride, force);
         final Long versionId = templateVersionId;
 
         new Thread(() -> {
             try {
                 String newMarking = ProductTemplateVersionClient.previewMarking(versionId, values);
-                log.info("[MARKING] preview result: {}", newMarking);
+                log.debug("[MARKING] preview result: {}", newMarking);
                 if (newMarking == null) newMarking = "";
 
                 final String finalMarking = newMarking;
                 Platform.runLater(() -> {
+                    if (generation != previewGeneration.get()) {
+                        log.debug("preview {} устарел (актуальный {})", generation, previewGeneration.get());
+                        return;
+                    }
+                    if (finalMarking.isEmpty() && finalFmField.getText() != null && !finalFmField.getText().isEmpty()) {
+                        return;   // не затираем маркировку пустым ответом
+                    }
                     if (manualOverride && !force) return;
                     updatingFromPreview = true;
                     try {

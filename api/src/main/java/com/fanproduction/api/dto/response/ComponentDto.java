@@ -18,6 +18,9 @@ public class ComponentDto {
     private String className;
     private String name;
     private String designation;
+    /** Внутренний артикул: CMP-/MAT- (US10.7.15). */
+    private String article;
+
     private String vendorCode;
     private Long unitId;
     private String unitCode;
