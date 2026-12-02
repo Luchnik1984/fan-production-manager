@@ -445,7 +445,14 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
         grid.add(formFields.name(), 1, row++);
         grid.add(new Label("Обозначение:"), 0, row);
         grid.add(formFields.designation(), 1, row++);
-        grid.add(new Label("Артикул:"), 0, row);
+        // US10.7.15d: внутренний артикул только для чтения, продавца — редактируемый
+        TextField internalArticleField = new TextField(existing != null && existing.getArticle() != null
+                ? existing.getArticle() : "присвоится после сохранения");
+        internalArticleField.setEditable(false);
+        internalArticleField.setFocusTraversable(false);
+        grid.add(new Label("Артикул внутренний:"), 0, row);
+        grid.add(internalArticleField, 1, row++);
+        grid.add(new Label("Артикул продавца:"), 0, row);
         grid.add(formFields.vendorCode(), 1, row++);
         grid.add(new Label("Единица измерения:*"), 0, row);
         grid.add(formFields.unit(), 1, row++);
