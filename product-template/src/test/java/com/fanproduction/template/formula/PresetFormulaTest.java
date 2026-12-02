@@ -70,7 +70,7 @@ class PresetFormulaTest {
     }
 
     @Test
-    @DisplayName("формула радиального колеса собирается из кода лопаток и модификаций")
+    @DisplayName("формула радиального колеса собирается из кода лопастей и модификаций")
     void radialFormula() {
         // TODO(10.7.4): ширину по документу надо печатать как «030» — нужен PAD в DSL
         Map<String, Object> values = new HashMap<>();

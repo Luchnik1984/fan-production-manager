@@ -82,7 +82,7 @@ public class ComputedFieldsLibraryImpl implements ComputedFieldsLibrary {
             return formatNumber(power);
         });
 
-        // ===== Маркировка лопаток =====
+        // ===== Маркировка лопастей =====
         register("bladeMarking", values -> {
             Integer bladeCount = toInteger(values.get("bladeCount"));
             Integer bladeSlots = toInteger(values.get("bladeSlots"));

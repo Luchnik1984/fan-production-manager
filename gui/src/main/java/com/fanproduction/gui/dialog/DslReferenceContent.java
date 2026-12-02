@@ -651,7 +651,7 @@ public final class DslReferenceContent {
 
                             • manufacturer         — Производитель (TEXT)
                             • manufacturerMarking  — Маркировка производителя (TEXT)
-                            • bladeType            — Тип лопаток (TEXT)        — впередзагнутые / назадзагнутые
+                            • bladeType            — Тип лопастей (TEXT)        — впередзагнутые / назадзагнутые
                             • size                 — Размер, мм (INTEGER)      — 310
                             • poles                — Количество полюсов (INTEGER)
                             • voltageCode          — Код напряжения (TEXT)     — E (220), D (380)
@@ -672,12 +672,12 @@ public final class DslReferenceContent {
                             • series             — Серия колеса (TEXT)        — КЦ, РК
                             • size               — Размер колеса, мм (DOUBLE) — 220, 560
                             • marking            — Маркировка (TEXT)
-                            • bladeType          — Тип лопаток (TEXT)         — V, N, RO
-                            • bladeMod           — Модификация лопатки (TEXT) — 14, 12U
+                            • bladeType          — Тип лопастей (TEXT)         — V, N, RO
+                            • bladeMod           — Модификация лопасти (TEXT) — 14, 12U
                             • frontDiskMod       — Модификация переднего диска (TEXT) — A, B
                             • wheelWidth         — Ширина колеса (DOUBLE)     — 0.27, 0.33
-                            • bladeCount         — Количество лопаток (INTEGER) — 6, 7, 9
-                            • bladeLengthCoeff   — Коэф. длины лопатки (DOUBLE) — 1.03
+                            • bladeCount         — Количество лопастей (INTEGER) — 6, 7, 9
+                            • bladeLengthCoeff   — Коэф. длины лопасти (DOUBLE) — 1.03
                             • wheelCode          — Код колеса (TEXT)
                             • wheelFormula       — Формула колеса (TEXT)
                             • diameter           — Диаметр, мм (INTEGER)
@@ -695,11 +695,11 @@ public final class DslReferenceContent {
                             • size               — Типоразмер (DOUBLE)        — 5.6, 6.3
                             • marking            — Маркировка (TEXT)
                             • trimCoefficient    — Коэф. подрезки, % (DOUBLE)
-                            • bladeType          — Тип лопатки (TEXT)
-                            • bladeCount         — Количество лопаток (INTEGER)
+                            • bladeType          — Тип лопасти (TEXT)
+                            • bladeCount         — Количество лопастей (INTEGER)
                             • bladeAngle         — Угол установки (INTEGER)   — 27, 30, 43
-                            • bladeMaterial      — Материал лопатки (TEXT)
-                            • maxBladeCount      — Макс. кол-во лопаток (INTEGER)
+                            • bladeMaterial      — Материал лопасти (TEXT)
+                            • maxBladeCount      — Макс. кол-во лопастей (INTEGER)
                             • wheelDiameter      — Диаметр колеса, мм (INTEGER)
                             • wheelFormula       — Формула колеса (TEXT)
                             • maxSpeedRpm        — Максимальная скорость (INTEGER)
@@ -777,7 +777,7 @@ public final class DslReferenceContent {
                             "FIELD('powerMarking')"),
 
                     new Entry("bladeMarking", """
-                            Маркировка лопаток. Входы: bladeCount, bladeSlots,
+                            Маркировка лопастей. Входы: bladeCount, bladeSlots,
                             hasHa (направляющий аппарат), hasCa (спрямляющий аппарат).
 
                             Примеры:
@@ -802,7 +802,7 @@ public final class DslReferenceContent {
                             bladeCount, maxBladeCount, bladeName, bladeAngle,
                             bladeMaterial.
 
-                            Формат: диаметр/лопатки-макс.кол/лопатка/угол/материал
+                            Формат: диаметр/лопасти-макс.кол/лопасть/угол/материал
                             Пример: 624/3-9/4Z/43/PAG
                             """,
                             "FIELD('wheelFormulaAxial')"),

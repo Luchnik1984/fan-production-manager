@@ -116,7 +116,7 @@ public class CardFieldsRegistry {
         List<FieldInfoDto> list = new ArrayList<>();
         list.add(new FieldInfoDto("manufacturer", "Производитель", "TEXT"));
         list.add(new FieldInfoDto("manufacturerMarking", "Маркировка производителя", "TEXT"));
-        list.add(new FieldInfoDto("bladeType", "Тип лопаток", "TEXT"));
+        list.add(new FieldInfoDto("bladeType", "Тип лопастей", "TEXT"));
         list.add(new FieldInfoDto("size", "Размер (мм)", "INTEGER"));
         list.add(new FieldInfoDto("poles", "Количество полюсов", "INTEGER"));
         list.add(new FieldInfoDto("voltageCode", "Код напряжения", "TEXT"));

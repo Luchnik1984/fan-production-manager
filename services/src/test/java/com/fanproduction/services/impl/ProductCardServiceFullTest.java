@@ -101,7 +101,7 @@ class ProductCardServiceFullTest {
 
             List<ProductComponentItemData> components = List.of(
                     new ProductComponentItemData(10L, 1.0, "Ступица", null),
-                    new ProductComponentItemData(11L, 4.0, "Лопатка", null)
+                    new ProductComponentItemData(11L, 4.0, "Лопасть", null)
             );
             List<ProductMaterialItemData> materials = List.of(
                     new ProductMaterialItemData(20L, 0.5, null)
@@ -121,7 +121,7 @@ class ProductCardServiceFullTest {
 
             // Все компоненты добавлены
             verify(componentService).addComponentToProduct(eq(500L), eq(10L), anyDouble(), eq("Ступица"), any());
-            verify(componentService).addComponentToProduct(eq(500L), eq(11L), anyDouble(), eq("Лопатка"), any());
+            verify(componentService).addComponentToProduct(eq(500L), eq(11L), anyDouble(), eq("Лопасть"), any());
 
             // Материал добавлен
             verify(materialService).addMaterialToProduct(eq(500L), eq(20L), anyDouble(), any());

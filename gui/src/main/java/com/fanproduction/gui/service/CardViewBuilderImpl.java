@@ -516,7 +516,7 @@ public class CardViewBuilderImpl implements CardViewBuilder {
             List<CardViewField> fields = new ArrayList<>();
             addIfNotEmpty(fields, "Маркировка", mw.getFullMarking());
             addIfNotEmpty(fields, "Размер", formatInt(mw.getSize()));
-            addIfNotEmpty(fields, "Тип лопаток", mw.getBladeType());
+            addIfNotEmpty(fields, "Тип лопастей", mw.getBladeType());
             addIfNotEmpty(fields, "Количество полюсов", formatInt(mw.getPoles()));
             addIfNotEmpty(fields, "Напряжение (В)", formatInt(mw.getVoltage()));
             addIfNotEmpty(fields, "Мощность (КВт)", formatNumber(mw.getPowerKw()));
