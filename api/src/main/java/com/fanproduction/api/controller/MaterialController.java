@@ -386,6 +386,7 @@ public class MaterialController extends BaseController {
                 .materialType(entity.getMaterialType())
                 .unitId(entity.getUnitId())
                 .density(entity.getDensity())
+                .article(entity.getArticle())
                 .vendorCode(entity.getVendorCode())
                 .minOrder(entity.getMinOrder())
                 .description(entity.getDescription())

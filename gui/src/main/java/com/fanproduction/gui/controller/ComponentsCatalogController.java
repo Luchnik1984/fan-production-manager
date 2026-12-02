@@ -72,7 +72,7 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
         classNameColumn.setCellFactory(column -> TooltipUtil.createTooltipCell());
 
         vendorCodeColumn.setCellValueFactory(cellData -> new SimpleStringProperty(
-                cellData.getValue().getVendorCode() != null ? cellData.getValue().getVendorCode() : ""));
+                cellData.getValue().getArticle() != null ? cellData.getValue().getArticle() : ""));
         vendorCodeColumn.setCellFactory(column -> TooltipUtil.createTooltipCell());
 
         unitColumn.setCellValueFactory(cellData -> new SimpleStringProperty(

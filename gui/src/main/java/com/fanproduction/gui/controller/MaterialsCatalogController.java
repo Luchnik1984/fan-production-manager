@@ -86,7 +86,7 @@ public class MaterialsCatalogController extends BaseCatalogController<MaterialDt
         materialTypeColumn.setCellFactory(column -> TooltipUtil.createTooltipCell());
 
         vendorCodeColumn.setCellValueFactory(cellData -> new SimpleStringProperty(
-                cellData.getValue().getVendorCode() != null ? cellData.getValue().getVendorCode() : ""));
+                cellData.getValue().getArticle() != null ? cellData.getValue().getArticle() : ""));
         vendorCodeColumn.setCellFactory(column -> TooltipUtil.createTooltipCell());
 
         descriptionColumn.setCellValueFactory(cellData -> new SimpleStringProperty(

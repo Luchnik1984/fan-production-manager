@@ -333,6 +333,7 @@ public class ComponentController extends BaseController {
                 .classId(entity.getClassId())
                 .name(entity.getName())
                 .designation(entity.getDesignation())
+                .article(entity.getArticle())
                 .vendorCode(entity.getVendorCode())
                 .unitId(entity.getUnitId())
                 .description(entity.getDescription())
