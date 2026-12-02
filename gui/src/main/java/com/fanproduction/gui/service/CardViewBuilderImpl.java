@@ -124,6 +124,7 @@ public class CardViewBuilderImpl implements CardViewBuilder {
         addIfNotEmpty(header, "Тип карточки", typeName != null ? typeName : "Изделие по шаблону");
         addIfNotEmpty(header, "Серия", str(fields.get("series")));
         addIfNotEmpty(header, "Полная маркировка", str(fields.get("fullMarking")));
+        addIfNotEmpty(header, "Артикул производителя", str(fields.get("manufacturerArticle")));
         addIfNotEmpty(header, "Артикул", card.getCode());
         if (card.getCreatedAt() != null) {
             addIfNotEmpty(header, "Дата создания", card.getCreatedAt().format(DATE_FORMATTER));
@@ -396,7 +397,7 @@ public class CardViewBuilderImpl implements CardViewBuilder {
             }
             Long bladeId = getLong(fields.get("bladeComponentId"));
             if (bladeId != null) {
-                addComponentSection(result, bladeId, "Лопатка рабочего колеса");
+                addComponentSection(result, bladeId, "Лопасть рабочего колеса");
             }
             Long setupHubId = getLong(fields.get("hubComponentId"));
             if (setupHubId != null) {

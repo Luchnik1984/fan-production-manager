@@ -232,11 +232,11 @@ public class FieldMetadataService {
         radialWheelFields.add(createHiddenReadOnlyField("hubName", "", "text", "", ""));
 
         // ========== ОСТАЛЬНЫЕ ПОЛЯ ==========
-        radialWheelFields.add(createHiddenField("bladeMod", "Модификация лопатки", "text", false, null, null, null, "Например 14; 12U"));
+        radialWheelFields.add(createHiddenField("bladeMod", "Модификация лопасти", "text", false, null, null, null, "Например 14; 12U"));
         radialWheelFields.add(createHiddenField("frontDiskMod", "Модификация переднего диска", "text", false, null, null, null, "Например А; В"));
         radialWheelFields.add(createHiddenField("wheelWidth", "Ширина колеса", "double", false, null, null, null, "Введите коэффициент, например 0.27"));
         radialWheelFields.add(createHiddenField("bladeCount", "Количество лопаток", "number", false, null, null, null, "Введите число лопаток, например 6"));
-        radialWheelFields.add(createHiddenField("bladeLengthCoeff", "Коэффициент длины лопатки", "double", false, null, null, null, "Введите коэффициент, например 1.05"));
+        radialWheelFields.add(createHiddenField("bladeLengthCoeff", "Коэффициент длины лопасти", "double", false, null, null, null, "Введите коэффициент, например 1.05"));
         radialWheelFields.add(createHiddenField("wheelCode", "Код колеса", "text", false, null, null, null, "формируется автоматически"));
         radialWheelFields.add(createHiddenField("wheelFormula", "Формула колеса", "text", false, null, null, null, "формируется автоматически"));
 
@@ -286,18 +286,18 @@ public class FieldMetadataService {
         // 3.4 Лопатка (сборный)
         axialWheelFields.add(createSelectableField(
                 "bladeComponentId",
-                "Лопатка рабочего колеса",
+                "Лопасть рабочего колеса",
                 "COMPONENT",
                 "bladeName",
-                "Лопатка рабочего колеса"
+                "Лопасть рабочего колеса"
         ));
         axialWheelFields.add(createHiddenReadOnlyField("bladeName", "", "text", "", ""));
 
         // 3.5 Лопатка (сварной)
-        axialWheelFields.add(createHiddenField("bladeType", "Лопатка рабочего колеса", "text", true, null, null, null, "введите тип лопатки, например 109_50"));
+        axialWheelFields.add(createHiddenField("bladeType", "Лопасть рабочего колеса", "text", true, null, null, null, "введите тип лопасти, например 109_50"));
 
-        // 3.6 Материал лопатки
-        axialWheelFields.add(createHiddenField("bladeMaterial", "Материал лопатки", "text", true, null, null, null, "Укажите условный материал лопатки, например: St или AISI"));
+        // 3.6 Материал лопасти
+        axialWheelFields.add(createHiddenField("bladeMaterial", "Материал лопасти", "text", true, null, null, null, "Укажите условный материал лопасти, например: St или AISI"));
 
         // 3.7 Количество лопаток
         axialWheelFields.add(createHiddenField("bladeCount", "Кол-во установленных лопаток", "number", true, null, null, null, "Должно быть больше 1 и не превышать максимальное количество для хаба"));
