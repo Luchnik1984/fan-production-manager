@@ -46,6 +46,7 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
     private record ComponentFormFields(
             TextField name,
             TextField designation,
+        TextField article,
             TextField vendorCode,
             GroupedComboBox<UnitOfMeasureDto> unit,
             TextArea description,
@@ -388,6 +389,12 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
 
         GroupedComboBox<UnitOfMeasureDto> unitCombo = CatalogHelper.createUnitCombo(allUnits);
 
+        TextField articleField = new TextField();
+        articleField.setPromptText("Присвоится после сохранения");
+        articleField.setEditable(false);
+        articleField.setFocusTraversable(false);
+        articleField.setStyle("-fx-control-inner-background: #f3f3f3;");
+
         TextArea descriptionField = new TextArea();
         descriptionField.setPromptText("Описание");
         descriptionField.setPrefRowCount(3);
@@ -403,6 +410,7 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
         return new ComponentFormFields(
                 nameField,
                 designationField,
+                articleField,
                 vendorCodeField,
                 unitCombo,
                 descriptionField,
@@ -445,15 +453,8 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
         grid.add(formFields.name(), 1, row++);
         grid.add(new Label("Обозначение:"), 0, row);
         grid.add(formFields.designation(), 1, row++);
-        // US10.7.15d: внутренний артикул только для чтения, продавца — редактируемый
-        TextField internalArticleField = new TextField(existing != null && existing.getArticle() != null
-                ? existing.getArticle() : "присвоится после сохранения");
-        internalArticleField.setEditable(false);
-        internalArticleField.setFocusTraversable(false);
         grid.add(new Label("Артикул внутренний:"), 0, row);
-        grid.add(internalArticleField, 1, row++);
-        grid.add(new Label("Артикул продавца:"), 0, row);
-        grid.add(formFields.vendorCode(), 1, row++);
+        grid.add(formFields.article(), 1, row++);
         grid.add(new Label("Единица измерения:*"), 0, row);
         grid.add(formFields.unit(), 1, row++);
         grid.add(new Label("Масса (кг):"), 0, row);
@@ -524,6 +525,7 @@ public class ComponentsCatalogController extends BaseCatalogController<Component
         // Заполнение текстовых полей
         fillTextField(formFields.name(), existing.getName());
         fillTextField(formFields.designation(), existing.getDesignation());
+        formFields.article().setText(existing.getArticle() != null ? existing.getArticle() : "");
         fillTextField(formFields.vendorCode(), existing.getVendorCode());
 
         if (existing.getWeightKg() != null) {
