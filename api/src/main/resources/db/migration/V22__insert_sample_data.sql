@@ -68,8 +68,8 @@ WHERE cl.name = 'Хабы осевых колёс' AND u.code = 'шт';
 INSERT INTO component (class_id, name, designation, vendor_code, article, unit_id, material, created_at, created_by)
 SELECT cl.id, v.name, v.designation, NULL, v.article, u.id, v.material, NOW(), 'system'
 FROM (VALUES
-    ('Лопасть осевого колеса', '4Z',      'CMP-000011', 'PAG'),
-    ('Лопасть осевого колеса', '4ZL',     'CMP-000012', 'PAG'),
+    ('Лопасть осевого колеса', '4ZL',     'CMP-000011', 'PAG'),
+    ('Лопасть осевого колеса', '5ZL',     'CMP-000012', 'PAG'),
     ('Лопасть осевого колеса', '109_50',  'CMP-000013', '10HSND'),
     ('Лопасть осевого колеса', '76',      'CMP-000014', '10HSND')
 ) AS v(name, designation, article, material)
