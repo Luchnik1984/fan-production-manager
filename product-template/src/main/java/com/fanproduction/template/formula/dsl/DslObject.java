@@ -44,6 +44,13 @@ public final class DslObject {
             return s.value();
         }
         if (expr instanceof Dsl.Field f) {
+            // true/false — литералы, а не имена полей
+            if ("true".equalsIgnoreCase(f.name())) {
+                return Boolean.TRUE;
+            }
+            if ("false".equalsIgnoreCase(f.name())) {
+                return Boolean.FALSE;
+            }
             return fields.apply(f.name());
         }
         if (expr instanceof Dsl.Unary u) {

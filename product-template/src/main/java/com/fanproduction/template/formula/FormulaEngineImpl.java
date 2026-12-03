@@ -83,9 +83,17 @@ public class FormulaEngineImpl implements FormulaEngine {
 
     @Override
     public String evaluateToString(String formula, Map<String, Object> values) {
-        Object result = evaluate(formula, values);
-        if (result == null) return null;
-        return FormulaFunctions.toStringValue(result);
+        Map<String, Object> safeValues = values != null ? values : Map.of();
+        try {
+            Object result = com.fanproduction.template.formula.dsl.DslObject
+                    .evaluate(formula, key -> resolveField(key, safeValues), formulaFunctions);
+            return result == null ? null : FormulaFunctions.toStringValue(result);
+        } catch (com.fanproduction.template.formula.dsl.DslException e) {
+            log.debug("DSL 2.0 не применим: {}", e.getMessage());
+        }
+
+        Object legacy = evaluate(formula, safeValues);
+        return legacy == null ? null : FormulaFunctions.toStringValue(legacy);
     }
 
     @Override
