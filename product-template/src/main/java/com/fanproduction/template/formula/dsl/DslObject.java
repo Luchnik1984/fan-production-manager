@@ -66,6 +66,14 @@ public final class DslObject {
                     ? eval(t.whenTrue(), fields, functions)
                     : eval(t.whenFalse(), fields, functions);
         }
+        if (expr instanceof Dsl.MapLit map) {
+            java.util.LinkedHashMap<String, Object> result = new java.util.LinkedHashMap<>();
+            for (int i = 0; i < map.keys().size(); i++) {
+                Object key = eval(map.keys().get(i), fields, functions);
+                result.put(FormulaFunctions.toStringValue(key), eval(map.values().get(i), fields, functions));
+            }
+            return result;
+        }
         if (expr instanceof Dsl.Call c) {
             // FIELD('key') — не функция реестра, а обращение к полю
             if ("FIELD".equalsIgnoreCase(c.name()) && c.args().size() == 1) {

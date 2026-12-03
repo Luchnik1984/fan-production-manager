@@ -89,11 +89,8 @@ public class FormulaEngineImpl implements FormulaEngine {
                     .evaluate(formula, key -> resolveField(key, safeValues), formulaFunctions);
             return result == null ? null : FormulaFunctions.toStringValue(result);
         } catch (com.fanproduction.template.formula.dsl.DslException e) {
-            log.debug("DSL 2.0 не применим: {}", e.getMessage());
+            throw new FormulaException(e.getMessage());
         }
-
-        Object legacy = evaluate(formula, safeValues);
-        return legacy == null ? null : FormulaFunctions.toStringValue(legacy);
     }
 
     @Override

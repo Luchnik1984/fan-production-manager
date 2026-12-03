@@ -12,7 +12,7 @@ import java.util.List;
  */
 public final class Lexer {
 
-    public enum Type { NUMBER, STRING, IDENT, OP, LPAREN, RPAREN, COMMA, QUESTION, COLON, EOF }
+    public enum Type { NUMBER, STRING, IDENT, OP, LPAREN, RPAREN, LBRACE, RBRACE, COMMA, QUESTION, COLON, EOF }
 
     public record Token(Type type, String text, int pos) {
         @Override
@@ -63,6 +63,8 @@ public final class Lexer {
             case ')' -> new Token(Type.RPAREN, ")", start);
             case ',' -> new Token(Type.COMMA, ",", start);
             case '?' -> new Token(Type.QUESTION, "?", start);
+            case '{' -> new Token(Type.LBRACE, "{", start);
+            case '}' -> new Token(Type.RBRACE, "}", start);
             case ':' -> new Token(Type.COLON, ":", start);
             case '+', '-', '*', '/', '&' -> new Token(Type.OP, String.valueOf(c), start);
             case '>', '<', '=' -> {

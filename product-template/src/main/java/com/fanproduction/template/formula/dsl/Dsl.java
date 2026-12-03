@@ -45,7 +45,7 @@ public final class Dsl {
 
     // ======================= AST =======================
 
-    sealed interface Expr permits Num, Str, Field, Call, Unary, Binary, Ternary {
+    sealed interface Expr permits Num, Str, Field, Call, Unary, Binary, Ternary, MapLit {
     }
 
     record Num(double value) implements Expr {
@@ -67,6 +67,10 @@ public final class Dsl {
     }
 
     record Ternary(Expr condition, Expr whenTrue, Expr whenFalse) implements Expr {
+    }
+
+    /** Литерал словаря для MAP: {380: 'D', 220: 'E'}. */
+    record MapLit(List<Expr> keys, List<Expr> values) implements Expr {
     }
 
     // ======================= ПАРСЕР =======================
@@ -177,6 +181,23 @@ public final class Dsl {
                     }
                     return new Field(token.text());
                 }
+                case LBRACE -> {
+                    consume();
+                    List<Expr> keys = new ArrayList<>();
+                    List<Expr> values = new ArrayList<>();
+                    if (current().type() != Lexer.Type.RBRACE) {
+                        parsePair(keys, values);
+                        while (current().type() == Lexer.Type.COMMA) {
+                            consume();
+                            parsePair(keys, values);
+                        }
+                    }
+                    if (current().type() != Lexer.Type.RBRACE) {
+                        throw new DslException("Ожидалась «}»", current().pos());
+                    }
+                    consume();
+                    return new MapLit(keys, values);
+                }
                 case LPAREN -> {
                     consume();
                     Expr inner = parseTernary();
@@ -196,6 +217,15 @@ public final class Dsl {
             } catch (NumberFormatException e) {
                 throw new DslException("Некорректное число «" + text + "»", pos);
             }
+        }
+
+        private void parsePair(List<Expr> keys, List<Expr> values) {
+            keys.add(parseTernary());
+            if (current().type() != Lexer.Type.COLON) {
+                throw new DslException("Ожидалась «:» в словаре", current().pos());
+            }
+            consume();
+            values.add(parseTernary());
         }
 
         private static boolean isComparison(String op) {
