@@ -155,8 +155,17 @@ public class FieldMetadataService {
         motorWheelFields.add(createField("manufacturerMarking","Маркировка производителя","text",true,null,null,null,"Например: RE280F-4D-AC0E или DYF4D-280-QW1a"));
 
         // Тип лопастей (выпадающий список)
-        motorWheelFields.add(createField("bladeType", "Тип лопастей", "combobox", true, "впередзагнутые",
-                new String[]{"впередзагнутые", "назадзагнутые"}, null, "впередзагнутые / назадзагнутые"));
+        motorWheelFields.add(createField("bladeType", "Тип лопастей", "combobox", true, "вперёдзагнутые (FC)",
+                new String[]{"вперёдзагнутые (FC)", "назадзагнутые (BC)"}, null, "вперёдзагнутые (FC) / назадзагнутые (BC)"));
+
+        // US10.8: тип электродвигателя определяет набор полей
+        motorWheelFields.add(createField("motorVoltageType", "Тип электродвигателя", "combobox", true,
+                "Асинхронный (AC)",
+                new String[]{"Асинхронный (AC)", "Электронно-коммутируемый (EC)"}, null,
+                "AC — количество полюсов и код напряжения, EC — количество фаз"));
+
+        motorWheelFields.add(createField("phaseCount", "Количество фаз", "combobox", false, null,
+                new String[]{"1", "2", "3"}, null, "Для EC-двигателя"));
 
         // Размер
         motorWheelFields.add(createField("size", "Размер", "number", true, null, null, null, "Размер в мм: 310, 400..."));
