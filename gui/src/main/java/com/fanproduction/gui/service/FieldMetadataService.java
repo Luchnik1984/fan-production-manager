@@ -194,7 +194,21 @@ public class FieldMetadataService {
         motorWheelFields.add(createField("weightKg", "Масса (кг)", "double", false, null, null, null));
 
         // Код двигателя
-        motorWheelFields.add(createField("motorCode", "Код двигателя", "text", false, null, null, null, "AC0E, QW1a"));
+        // US10.8: коды вычисляются, прежнее информационное значение — в motorMarking
+        motorWheelFields.add(createField("motorMarking", "Маркировка двигателя", "text", false, null, null, null,
+                "Например: AC0E, QW1a"));
+
+        FieldMetadataDto wheelCode = createField("wheelCode", "Код колеса", "computed", false, null, null, null,
+                "FC280 / BC500");
+        wheelCode.setFormula("(bladeType = \"вперёдзагнутые (FC)\" ? \"FC\" : \"BC\") & size");
+        wheelCode.setReadOnly(true);
+        motorWheelFields.add(wheelCode);
+
+        FieldMetadataDto motorCode = createField("motorCode", "Код двигателя", "computed", false, null, null, null,
+                "4D / EC3");
+        motorCode.setFormula("motorVoltageType = \"Асинхронный (AC)\" ? poles & voltageCode : \"EC\" & phaseCount");
+        motorCode.setReadOnly(true);
+        motorWheelFields.add(motorCode);
 
         // Полная маркировка (формируется автоматически)
         motorWheelFields.addAll(createFullMarkingField());
