@@ -38,6 +38,14 @@ public final class Dsl {
      * @param functions функции (ROUND, PAD и т.д.)
      * @return строковый результат
      */
+    /**
+     * Проверяет формулу без вычисления (US10.8): нужна валидации шаблона.
+     *
+     * @throws DslException если формула не разбирается
+     */
+    public static void validate(String formula) {
+        new Parser(new Lexer(formula).tokenize()).parseAll();
+    }
     public static String evaluate(String formula, FieldResolver fields, FunctionInvoker functions) {
         Expr expr = new Parser(new Lexer(formula).tokenize()).parseAll();
         return Evaluator.eval(expr, fields, functions);
