@@ -27,3 +27,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_motor_wheel_manufacturer_marking ON motor_
 -- US10.8: информационная маркировка двигателя (мотор-колесо)
 ALTER TABLE motor_wheel_card ADD COLUMN IF NOT EXISTS motor_marking VARCHAR(150);
 COMMENT ON COLUMN motor_wheel_card.motor_marking IS 'Маркировка двигателя, необязательная';
+
+-- US10.8: тип электродвигателя, фазы и вычисляемые коды
+ALTER TABLE motor_wheel_card ADD COLUMN IF NOT EXISTS motor_voltage_type VARCHAR(30);
+ALTER TABLE motor_wheel_card ADD COLUMN IF NOT EXISTS phase_count INTEGER;
+ALTER TABLE motor_wheel_card ADD COLUMN IF NOT EXISTS wheel_code VARCHAR(30);
+ALTER TABLE motor_wheel_card ADD COLUMN IF NOT EXISTS motor_code VARCHAR(30);
