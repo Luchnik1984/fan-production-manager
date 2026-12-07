@@ -42,11 +42,26 @@ public class FieldMetadataService {
         motorFields.add(createField("series", "Серия", "text", true, null, null, null, "АИР, 5АИ, ВАО..."));
 
         // Тип двигателя (100L, 112M и т.д.)
-        motorFields.add(createField("motorType", "Тип двигателя", "text", true, null, null, null, "100L, 112M, 132S..."));
+        motorFields.add(createField("motorType", "Габарит двигателя", "text", true, null, null, null, "100L, 112M, 132S..."));
+
+        // Тип электродвигателя (US10.8): AC — полюса, EC — фазы
+        motorFields.add(createField("motorVoltageType", "Тип электродвигателя", "combobox", true,
+                "Асинхронный (AC)",
+                new String[]{"Асинхронный (AC)", "Электронно-коммутируемый (EC)"}, null,
+                "AC — количество полюсов, EC — количество фаз"));
 
         // Количество полюсов (выпадающий список)
-        motorFields.add(createField("poles", "Количество полюсов", "combobox", true, "4",
-                new String[]{"2", "4", "6", "8", "10", "12"}, null, "2, 4, 6, 8, 10, 12"));
+        FieldMetadataDto polesField = createField("poles", "Количество полюсов", "combobox", true, "4",
+                new String[]{"2", "4", "6", "8", "10", "12"}, null, "2, 4, 6, 8, 10, 12");
+        polesField.setVisibleIf(new com.fanproduction.gui.dto.config.ConditionDto(
+                "motorVoltageType", "EQUALS", "Асинхронный (AC)", null));
+        motorFields.add(polesField);
+
+        FieldMetadataDto phasesField = createField("phaseCount", "Количество фаз", "combobox", false, null,
+                new String[]{"1", "3"}, null, null);
+        phasesField.setVisibleIf(new com.fanproduction.gui.dto.config.ConditionDto(
+                "motorVoltageType", "EQUALS", "Электронно-коммутируемый (EC)", null));
+        motorFields.add(phasesField);
 
         // Мощность (КВт)
         motorFields.add(createField("powerKw", "Мощность (КВт)", "double", true, null, null, null, "5,5"));
