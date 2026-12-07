@@ -47,13 +47,13 @@ VALUES (
       {"type":"FIELD","fieldKey":"fanType"},
       {"type":"LITERAL","value":"-"},
       {"type":"FIELD","fieldKey":"size"},
-      {"type":"CONDITION","condition":{"fieldKey":"soundproof","operator":"EQUALS","value":true},
+      {"type":"CONDITION","condition":{"field":"soundproof","operator":"EQUALS","value":true},
        "then":[{"type":"LITERAL","value":"-Sh"}],"otherwise":[]},
       {"type":"LITERAL","value":"-"},
       {"type":"FIELD","fieldKey":"wheelCode"},
       {"type":"LITERAL","value":"-"},
       {"type":"FIELD","fieldKey":"motorCode"},
-      {"type":"CONDITION","condition":{"fieldKey":"climate","operator":"NOT_EMPTY"},
+      {"type":"CONDITION","condition":{"field":"climate","operator":"NOT_EMPTY"},
        "then":[{"type":"LITERAL","value":"-"},{"type":"FIELD","fieldKey":"climate"}],"otherwise":[]}
     ]}
     $rule$::jsonb,
