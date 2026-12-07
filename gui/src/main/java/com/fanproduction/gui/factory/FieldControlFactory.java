@@ -78,8 +78,15 @@ public class FieldControlFactory {
         // поправить руками, пересчёт не затрёт правку до изменения источников
 
         if ("computed".equalsIgnoreCase(field.getType())) {
-            textField.setEditable(true);
-            textField.setStyle("-fx-background-color: #FFFDE7;");
+            if (field.isReadOnly()) {
+                // вычисляемое и неизменяемое: серый фон, без ручной правки
+                textField.setEditable(false);
+                textField.setStyle("-fx-background-color: #f0f0f0; -fx-text-fill: #555;");
+            } else {
+                // US10.7.4b: значение можно поправить руками
+                textField.setEditable(true);
+                textField.setStyle("-fx-background-color: #FFFDE7;");
+            }
             return textField;
         }
 

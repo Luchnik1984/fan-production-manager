@@ -165,7 +165,7 @@ public class FieldMetadataService {
                 "AC — количество полюсов и код напряжения, EC — количество фаз"));
 
         motorWheelFields.add(createField("phaseCount", "Количество фаз", "combobox", false, null,
-                new String[]{"1", "2", "3"}, null, "Для EC-двигателя"));
+                new String[]{"1", "3"}, null, null));
 
         // Размер
         motorWheelFields.add(createField("size", "Размер", "number", true, null, null, null, "Размер в мм: 310, 400..."));
@@ -211,6 +211,14 @@ public class FieldMetadataService {
         motorWheelFields.add(motorCode);
 
         // Полная маркировка (формируется автоматически)
+        // US10.8: при EC полюса и код напряжения скрываются
+        for (FieldMetadataDto f : motorWheelFields) {
+            if ("poles".equals(f.getName()) || "voltageCode".equals(f.getName())) {
+                f.setVisibleIf(new com.fanproduction.gui.dto.config.ConditionDto(
+                        "motorVoltageType", "EQUALS", "Асинхронный (AC)", null));
+            }
+        }
+
         motorWheelFields.addAll(createFullMarkingField());
 
         metadataMap.put("MOTOR_WHEEL", motorWheelFields);
