@@ -18,7 +18,7 @@ VALUES (
     [
       {"key":"series","label":"Серия","type":"TEXT","required":true,"defaultValue":"VRK-PatAIR","group":"Основные","displayOrder":1},
       {"key":"fanType","label":"Тип","type":"TEXT","required":true,"defaultValue":"P","group":"Основные","displayOrder":2},
-      {"key":"size","label":"Типоразмер","type":"TEXT","required":true,"hint":"Например: 60-30","group":"Основные","displayOrder":3},
+      {"key":"fanSize","label":"Типоразмер","type":"TEXT","required":true,"hint":"Например: 60-30","group":"Основные","displayOrder":3},
       {"key":"soundproof","label":"Шумоизолированное исполнение","type":"BOOLEAN","required":false,"defaultValue":"false","group":"Основные","displayOrder":4},
       {"key":"motorWheel","label":"Мотор-колесо","type":"SELECTABLE","required":true,
        "referenceType":"MOTOR_WHEEL","addToProduct":true,
@@ -46,7 +46,7 @@ VALUES (
       {"type":"LITERAL","value":"-"},
       {"type":"FIELD","fieldKey":"fanType"},
       {"type":"LITERAL","value":"-"},
-      {"type":"FIELD","fieldKey":"size"},
+      {"type":"FIELD","fieldKey":"fanSize"},
       {"type":"CONDITION","condition":{"field":"soundproof","operator":"EQUALS","value":true},
        "then":[{"type":"LITERAL","value":"-Sh"}],"otherwise":[]},
       {"type":"LITERAL","value":"-"},
