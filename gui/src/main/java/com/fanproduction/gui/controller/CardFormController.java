@@ -1715,6 +1715,11 @@ public class CardFormController {
                     // 4. pullFrom — применяем маппинг
                     applyPullFrom(config, sourceFields);
 
+                    // US10.8: показываем маркировку выбранного МК в отдельном поле
+                    if (fieldControls.containsKey("mwFullMarking")) {
+                        setFieldValue("mwFullMarking", displayName, true);
+                    }
+
                     // 5. addToProduct — добавляем в таблицу (только для COMPONENT)
                     if (canAddToProduct) {
                         boolean alreadyExists = componentsTabController.getItems().stream()

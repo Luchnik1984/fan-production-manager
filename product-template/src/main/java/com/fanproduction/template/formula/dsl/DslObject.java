@@ -88,13 +88,18 @@ public final class DslObject {
         throw new DslException("Неизвестное выражение", 0);
     }
 
+    /** null печатаем пустой строкой, а не «null». */
+    private static String text(Object value) {
+        return value == null ? "" : FormulaFunctions.toStringValue(value);
+    }
+
     private static Object binary(Dsl.Binary b,
                                  Function<String, Object> fields,
                                  FormulaFunctions functions) {
         if ("&".equals(b.op())) {
             Object left = eval(b.left(), fields, functions);
             Object right = eval(b.right(), fields, functions);
-            return FormulaFunctions.toStringValue(left) + FormulaFunctions.toStringValue(right);
+            return text(left) + text(right);
         }
 
         Object leftValue = eval(b.left(), fields, functions);
