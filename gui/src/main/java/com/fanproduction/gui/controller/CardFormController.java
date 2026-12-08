@@ -1697,6 +1697,21 @@ public class CardFormController {
                     // 3. fieldName ← selectedId
                     setFieldValue(config.fieldName(), selectedId, true);
 
+                    // US10.8: показываем выбранное значение рядом с кнопкой
+                    Node control = fieldControls.get(config.fieldName());
+                    if (control instanceof javafx.scene.layout.Pane pane) {
+                        for (Node child : pane.getChildren()) {
+                            if (child instanceof Label label) {
+                                label.setText(displayName);
+                                label.setVisible(true);
+                                label.setManaged(true);
+                                label.setUserData(selectedId);
+                                break;
+                            }
+                        }
+                    }
+                    log.info("[SELECT] {} -> id={}, displayName={}", config.fieldName(), selectedId, displayName);
+
                     // 4. pullFrom — применяем маппинг
                     applyPullFrom(config, sourceFields);
 

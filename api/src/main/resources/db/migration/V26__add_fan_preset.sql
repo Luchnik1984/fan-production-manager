@@ -16,8 +16,8 @@ VALUES (
     'Вентилятор VRK-PatAIR типа P: типоразмер, шумоизоляция, мотор-колесо, климат',
     $json$
     [
-      {"key":"fanType","label":"Тип","type":"TEXT","required":true,"defaultValue":"P","group":"Основные","displayOrder":1},
-      {"key":"series","label":"Серия","type":"TEXT","required":true,"defaultValue":"VRK-PatAIR","group":"Основные","displayOrder":2},
+      {"key":"fanType","label":"Тип","type":"TEXT","required":true,"defaultValue":"VRK-PatAIR","group":"Основные","displayOrder":1},
+      {"key":"series","label":"Серия","type":"TEXT","required":true,"defaultValue":"P","group":"Основные","displayOrder":2},
       {"key":"fanSize","label":"Типоразмер","type":"TEXT","required":true,"hint":"Например: 60-30","group":"Основные","displayOrder":3},
       {"key":"soundproof","label":"Шумоизолированное исполнение","type":"BOOLEAN","required":false,"defaultValue":"false","group":"Основные","displayOrder":4},
       {"key":"motorWheel","label":"Мотор-колесо","type":"SELECTABLE","required":true,
@@ -45,9 +45,9 @@ VALUES (
     $json$::jsonb,
     $rule$
     {"sequence":[
-      {"type":"FIELD","fieldKey":"series"},
-      {"type":"LITERAL","value":"-"},
       {"type":"FIELD","fieldKey":"fanType"},
+      {"type":"LITERAL","value":"-"},
+      {"type":"FIELD","fieldKey":"series"},
       {"type":"LITERAL","value":"-"},
       {"type":"FIELD","fieldKey":"fanSize"},
       {"type":"CONDITION","condition":{"field":"soundproof","operator":"EQUALS","value":true},
