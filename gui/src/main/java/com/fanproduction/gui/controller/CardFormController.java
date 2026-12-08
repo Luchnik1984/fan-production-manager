@@ -1827,6 +1827,8 @@ public class CardFormController {
                 setFieldValue(targetKey, value, true);
             }
         }
+        // US10.8: после подстановки пересчитываем вычисляемые поля (коды, маркировка)
+        refreshAllComputedFields();
     }
 
 }
