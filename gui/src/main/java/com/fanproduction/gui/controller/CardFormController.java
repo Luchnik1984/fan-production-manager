@@ -1231,7 +1231,8 @@ public class CardFormController {
             fields.put("templateVersionId", fanFormMetadata.getTemplateVersionId());
 
             // Служебные поля для отображения (не участвуют в маркировке)
-            if (fanFormMetadata.getTypeName() != null) {
+            // US10.9a: если fanType есть в шаблоне — не затираем его значением типа
+            if (fanFormMetadata.getTypeName() != null && !fieldControls.containsKey("fanType")) {
                 fields.put("fanType", fanFormMetadata.getTypeName());
             }
             // fanSubtype = имя вида («Прямоугольный»), не серия
@@ -1679,6 +1680,7 @@ public class CardFormController {
         new Thread(() -> {
             try {
                 Map<String, Object> sourceFields = loadSourceFields(config.referenceType(), selectedId);
+                log.info("[PULL] {} id={} поля: {}", config.fieldName(), selectedId, sourceFields.keySet());
                 String displayName = computeDisplayName(config.referenceType(), sourceFields);
 
                 Platform.runLater(() -> {
