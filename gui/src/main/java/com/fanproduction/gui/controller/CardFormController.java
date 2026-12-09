@@ -763,32 +763,35 @@ public class CardFormController {
      */
     private Map<String, Object> collectAllValues() {
         Map<String, Object> values = new HashMap<>();
-        // US10.7.5j: какие вычисляемые поля правились вручную — сохраняем вместе с карточкой
         if (!manuallyEditedComputed.isEmpty()) {
             values.put("__manualComputed", new java.util.ArrayList<>(manuallyEditedComputed));
         }
-
 
         for (Map.Entry<String, Node> entry : fieldControls.entrySet()) {
             String key = entry.getKey();
             Node control = entry.getValue();
 
-            // US10.7.4: скрытые поля не сохраняем — иначе значения по умолчанию
-            // (температура, маркировка взрывозащиты) попадают в карточку
-            // при исполнении «C», где этих полей быть не должно
-            if (control != null && !control.isVisible()) {
+            FieldMetadataDto meta = fieldMetadata.get(key);
+            boolean dataField = meta != null && "HIDDEN".equalsIgnoreCase(meta.getType());
+
+            // US10.7.4: поля, скрытые условием, не сохраняем (иначе дефолты
+            // «огнестойкости» попадают в карточку исполнения «C»).
+            // US10.8: HIDDEN-поля — это данные (mw*), их сохраняем всегда.
+            if (control != null && !control.isVisible() && !dataField) {
                 continue;
             }
 
-            if (control instanceof TextField tf) {
-                String text = tf.getText() != null ? tf.getText().trim() : "";
-                if (!text.isEmpty()) values.put(key, com.fanproduction.gui.util.NumberTextNormalizer.normalize(text));
-            } else if (control instanceof ComboBox<?> cb) {
-                if (cb.getValue() != null) values.put(key, cb.getValue());
-            } else if (control instanceof CheckBox ch) {
-                values.put(key, ch.isSelected());
+            Object value = com.fanproduction.gui.util.FieldValueExtractor.extract(control);
+            if (value == null) {
+                continue;
             }
+            if (value instanceof String text && text.isBlank()) {
+                continue;
+            }
+            values.put(key, com.fanproduction.gui.util.NumberTextNormalizer.normalize(value));
         }
+
+        log.info("[SAVE] полей к сохранению: {}, ключи: {}", values.size(), values.keySet());
         return values;
     }
 
