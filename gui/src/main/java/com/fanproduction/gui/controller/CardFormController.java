@@ -88,6 +88,9 @@ public class CardFormController {
     /** Поля, для которых уже настроена синхронизация количества компонента. */
     private final java.util.Set<String> quantitySyncInstalled = new java.util.HashSet<>();
 
+    /** US10.9a: id выбранных связанных сущностей (мотор-колесо и др.). */
+    private final Map<String, Long> selectedReferenceIds = new HashMap<>();
+
     /** Выбранные компоненты по полям: нужно для синхронизации количества. */
     private final Map<String, Long> selectedComponentIds = new HashMap<>();
 
@@ -791,6 +794,17 @@ public class CardFormController {
             values.put(key, com.fanproduction.gui.util.NumberTextNormalizer.normalize(value));
         }
 
+        // US10.9a: значения полей выбора берём из карты выбранного, даже если контрол
+        // не отдаёт userData (HBox/Label) — иначе motorWheel терялся при сохранении
+        selectedReferenceIds.forEach(values::putIfAbsent);
+        // при редактировании сохраняем ранее выбранные ссылки, даже если контрол их не отдал
+        if (existingCard != null && existingCard.getFields() != null) {
+            existingCard.getFields().forEach((key, value) -> {
+                if (value instanceof Number number && fieldControls.containsKey(key)) {
+                    values.putIfAbsent(key, number.longValue());
+                }
+            });
+        }
         log.info("[SAVE] полей к сохранению: {}, ключи: {}", values.size(), values.keySet());
         return values;
     }
@@ -1701,6 +1715,7 @@ public class CardFormController {
 
                     // 3. fieldName ← selectedId
                     setFieldValue(config.fieldName(), selectedId, true);
+                    selectedReferenceIds.put(config.fieldName(), selectedId);
 
                     applyPullFrom(config, sourceFields);
 
