@@ -1230,8 +1230,14 @@ public class CardFormController {
         if ("DYNAMIC".equals(cardType) && fanFormMetadata != null) {
             fields.put("templateVersionId", fanFormMetadata.getTemplateVersionId());
 
-            // US10.9: служебные значения (тип, вид) в поля шаблона не пишем —
-            // они доступны правилу через sys.*, а карточка хранит только ввод пользователя
+            // Служебные поля для отображения (не участвуют в маркировке)
+            if (fanFormMetadata.getTypeName() != null) {
+                fields.put("fanType", fanFormMetadata.getTypeName());
+            }
+            // fanSubtype = имя вида («Прямоугольный»), не серия
+            if (fanFormMetadata.getSpeciesName() != null) {
+                fields.put("fanSubtype", fanFormMetadata.getSpeciesName());
+            }
         }
 
         // FAN: если name пустое — автозаполняем из fullMarking
