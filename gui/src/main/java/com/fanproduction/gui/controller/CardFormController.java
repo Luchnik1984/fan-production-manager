@@ -1224,6 +1224,8 @@ public class CardFormController {
             }
         }
 
+        // US10.9a: выбранные связанные сущности (мотор-колесо) — в сохранение
+        selectedReferenceIds.forEach(fields::putIfAbsent);
         for (Map.Entry<String, TextField> entry : referenceFields.entrySet()) {
             String fieldName = entry.getKey();
             TextField refField = entry.getValue();

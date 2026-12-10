@@ -669,6 +669,11 @@ public class FieldMetadataService {
         // Видимость: если есть visibleIf — изначально скрыто до первого вычисления
         target.setVisible(source.getVisibleIf() == null);
 
+        // US10.9a: HIDDEN-поле данных — контрол создаём, но не показываем
+        if ("HIDDEN".equalsIgnoreCase(source.getType())) {
+            target.setVisible(false);
+        }
+
         // COMPUTED-поля в GUI — read-only
         target.setReadOnly("COMPUTED".equals(source.getType()));
 
