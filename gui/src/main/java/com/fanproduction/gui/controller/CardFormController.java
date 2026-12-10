@@ -91,6 +91,9 @@ public class CardFormController {
     /** US10.9a: id выбранных связанных сущностей (мотор-колесо и др.). */
     private final Map<String, Long> selectedReferenceIds = new HashMap<>();
 
+    /** US10.9a: значения, подставленные из связанной карточки (mw*). */
+    private final Map<String, Object> pulledValues = new HashMap<>();
+
     /** Выбранные компоненты по полям: нужно для синхронизации количества. */
     private final Map<String, Long> selectedComponentIds = new HashMap<>();
 
@@ -797,6 +800,8 @@ public class CardFormController {
         // US10.9a: значения полей выбора берём из карты выбранного, даже если контрол
         // не отдаёт userData (HBox/Label) — иначе motorWheel терялся при сохранении
         selectedReferenceIds.forEach(values::putIfAbsent);
+        // значения из связанной карточки важнее пустых контролов
+        pulledValues.forEach(values::put);
         // при редактировании сохраняем ранее выбранные ссылки, даже если контрол их не отдал
         if (existingCard != null && existingCard.getFields() != null) {
             existingCard.getFields().forEach((key, value) -> {
@@ -1226,6 +1231,7 @@ public class CardFormController {
 
         // US10.9a: выбранные связанные сущности (мотор-колесо) — в сохранение
         selectedReferenceIds.forEach(fields::putIfAbsent);
+        pulledValues.forEach(fields::putIfAbsent);
         for (Map.Entry<String, TextField> entry : referenceFields.entrySet()) {
             String fieldName = entry.getKey();
             TextField refField = entry.getValue();
@@ -1840,19 +1846,28 @@ public class CardFormController {
      * Применить маппинг {@code pullFrom} к полям формы.
      */
     private void applyPullFrom(SelectableFieldConfig config, Map<String, Object> sourceFields) {
-        if (config.pullFrom() == null || config.pullFrom().isEmpty()) return;
+        if (config.pullFrom() == null || config.pullFrom().isEmpty()) {
+            return;
+        }
 
         for (Map.Entry<String, String> entry : config.pullFrom().entrySet()) {
             String sourceKey = entry.getKey();
             String targetKey = entry.getValue();
-
-            if (sourceKey == null || targetKey == null) continue;
+            if (sourceKey == null || targetKey == null) {
+                continue;
+            }
 
             Object value = sourceFields.get(sourceKey);
-            if (value != null) {
+            if (value == null) {
+                continue;
+            }
+            // US10.9a: храним подставленное значение независимо от наличия контрола
+            pulledValues.put(targetKey, value);
+            if (fieldControls.containsKey(targetKey)) {
                 setFieldValue(targetKey, value, true);
             }
         }
+
         // US10.8: после подстановки пересчитываем вычисляемые поля (коды, маркировка)
         refreshAllComputedFields();
     }
