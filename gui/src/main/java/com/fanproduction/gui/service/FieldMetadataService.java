@@ -42,11 +42,26 @@ public class FieldMetadataService {
         motorFields.add(createField("series", "Серия", "text", true, null, null, null, "АИР, 5АИ, ВАО..."));
 
         // Тип двигателя (100L, 112M и т.д.)
-        motorFields.add(createField("motorType", "Тип двигателя", "text", true, null, null, null, "100L, 112M, 132S..."));
+        motorFields.add(createField("motorType", "Габарит двигателя", "text", true, null, null, null, "100L, 112M, 132S..."));
+
+        // Тип электродвигателя (US10.8): AC — полюса, EC — фазы
+        motorFields.add(createField("motorVoltageType", "Тип электродвигателя", "combobox", true,
+                "Асинхронный (AC)",
+                new String[]{"Асинхронный (AC)", "Электронно-коммутируемый (EC)"}, null,
+                "AC — количество полюсов, EC — количество фаз"));
 
         // Количество полюсов (выпадающий список)
-        motorFields.add(createField("poles", "Количество полюсов", "combobox", true, "4",
-                new String[]{"2", "4", "6", "8", "10", "12"}, null, "2, 4, 6, 8, 10, 12"));
+        FieldMetadataDto polesField = createField("poles", "Количество полюсов", "combobox", true, "4",
+                new String[]{"2", "4", "6", "8", "10", "12"}, null, "2, 4, 6, 8, 10, 12");
+        polesField.setVisibleIf(new com.fanproduction.gui.dto.config.ConditionDto(
+                "motorVoltageType", "EQUALS", "Асинхронный (AC)", null));
+        motorFields.add(polesField);
+
+        FieldMetadataDto phasesField = createField("phaseCount", "Количество фаз", "combobox", false, null,
+                new String[]{"1", "3"}, null, null);
+        phasesField.setVisibleIf(new com.fanproduction.gui.dto.config.ConditionDto(
+                "motorVoltageType", "EQUALS", "Электронно-коммутируемый (EC)", null));
+        motorFields.add(phasesField);
 
         // Мощность (КВт)
         motorFields.add(createField("powerKw", "Мощность (КВт)", "double", true, null, null, null, "5,5"));
@@ -155,8 +170,17 @@ public class FieldMetadataService {
         motorWheelFields.add(createField("manufacturerMarking","Маркировка производителя","text",true,null,null,null,"Например: RE280F-4D-AC0E или DYF4D-280-QW1a"));
 
         // Тип лопастей (выпадающий список)
-        motorWheelFields.add(createField("bladeType", "Тип лопастей", "combobox", true, "впередзагнутые",
-                new String[]{"впередзагнутые", "назадзагнутые"}, null, "впередзагнутые / назадзагнутые"));
+        motorWheelFields.add(createField("bladeType", "Тип лопастей", "combobox", true, "вперёдзагнутые (FC)",
+                new String[]{"вперёдзагнутые (FC)", "назадзагнутые (BC)"}, null, "вперёдзагнутые (FC) / назадзагнутые (BC)"));
+
+        // US10.8: тип электродвигателя определяет набор полей
+        motorWheelFields.add(createField("motorVoltageType", "Тип электродвигателя", "combobox", true,
+                "Асинхронный (AC)",
+                new String[]{"Асинхронный (AC)", "Электронно-коммутируемый (EC)"}, null,
+                "AC — количество полюсов и код напряжения, EC — количество фаз"));
+
+        motorWheelFields.add(createField("phaseCount", "Количество фаз", "combobox", false, null,
+                new String[]{"1", "3"}, null, null));
 
         // Размер
         motorWheelFields.add(createField("size", "Размер", "number", true, null, null, null, "Размер в мм: 310, 400..."));
@@ -185,9 +209,31 @@ public class FieldMetadataService {
         motorWheelFields.add(createField("weightKg", "Масса (кг)", "double", false, null, null, null));
 
         // Код двигателя
-        motorWheelFields.add(createField("motorCode", "Код двигателя", "text", false, null, null, null, "AC0E, QW1a"));
+        // US10.8: коды вычисляются, прежнее информационное значение — в motorMarking
+        motorWheelFields.add(createField("motorMarking", "Маркировка двигателя", "text", false, null, null, null,
+                "Например: AC0E, QW1a"));
+
+        FieldMetadataDto wheelCode = createField("wheelCode", "Код колеса", "computed", false, null, null, null,
+                "FC280 / BC500");
+        wheelCode.setFormula("(bladeType = \"вперёдзагнутые (FC)\" ? \"FC\" : \"BC\") & size");
+        wheelCode.setReadOnly(true);
+        motorWheelFields.add(wheelCode);
+
+        FieldMetadataDto motorCode = createField("motorCode", "Код двигателя", "computed", false, null, null, null,
+                "4D / EC3");
+        motorCode.setFormula("motorVoltageType = \"Асинхронный (AC)\" ? poles & voltageCode : \"EC\" & phaseCount");
+        motorCode.setReadOnly(true);
+        motorWheelFields.add(motorCode);
 
         // Полная маркировка (формируется автоматически)
+        // US10.8: при EC полюса и код напряжения скрываются
+        for (FieldMetadataDto f : motorWheelFields) {
+            if ("poles".equals(f.getName()) || "voltageCode".equals(f.getName())) {
+                f.setVisibleIf(new com.fanproduction.gui.dto.config.ConditionDto(
+                        "motorVoltageType", "EQUALS", "Асинхронный (AC)", null));
+            }
+        }
+
         motorWheelFields.addAll(createFullMarkingField());
 
         metadataMap.put("MOTOR_WHEEL", motorWheelFields);
@@ -622,6 +668,11 @@ public class FieldMetadataService {
 
         // Видимость: если есть visibleIf — изначально скрыто до первого вычисления
         target.setVisible(source.getVisibleIf() == null);
+
+        // US10.9a: HIDDEN-поле данных — контрол создаём, но не показываем
+        if ("HIDDEN".equalsIgnoreCase(source.getType())) {
+            target.setVisible(false);
+        }
 
         // COMPUTED-поля в GUI — read-only
         target.setReadOnly("COMPUTED".equals(source.getType()));

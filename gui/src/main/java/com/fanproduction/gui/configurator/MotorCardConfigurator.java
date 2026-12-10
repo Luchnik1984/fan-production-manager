@@ -29,11 +29,13 @@ public class MotorCardConfigurator implements CardFieldConfigurator {
         String series = (String) fields.get("series");
         String motorType = (String) fields.get("motorType");
         String poles = (String) fields.get("poles");
+        Object motorVoltageTypeValue = fields.get("motorVoltageType");
+        boolean isEc = motorVoltageTypeValue != null && String.valueOf(motorVoltageTypeValue).contains("EC");
         String mountingType = (String) fields.get("mountingType");
 
         if (series == null || series.isEmpty() ||
                 motorType == null || motorType.isEmpty() ||
-                poles == null || poles.isEmpty() ||
+                (!isEc && (poles == null || poles.isEmpty())) ||
                 mountingType == null || mountingType.isEmpty()) {
             showValidationError(
                     """
@@ -120,6 +122,9 @@ public class MotorCardConfigurator implements CardFieldConfigurator {
         String currentSeries = getFieldValue(fieldControls, "series");
         String currentMotorType = getFieldValue(fieldControls, "motorType");
         String currentPoles = getFieldValue(fieldControls, "poles");
+        String currentMotorVoltageType = getFieldValue(fieldControls, "motorVoltageType");
+        boolean isEcMotor = currentMotorVoltageType != null
+                && currentMotorVoltageType.contains("EC");
         String currentMountingType = getFieldValue(fieldControls, "mountingType");
         String currentClimateType = getFieldValue(fieldControls, "climateType");
         String currentFireproofMarking = getFieldValue(fieldControls, "fireproofMarking");
@@ -148,7 +153,7 @@ public class MotorCardConfigurator implements CardFieldConfigurator {
         String newMarking = buildFullMarking(
                 currentSeries,
                 currentMotorType,
-                currentPoles,
+                isEcMotor ? "" : currentPoles,
                 currentMountingType,
                 currentClimateType,
                 isGeneralPurpose,
@@ -228,7 +233,7 @@ public class MotorCardConfigurator implements CardFieldConfigurator {
      */
     private String[] getFieldsToCheckForFullMarking() {
         return new String[]{"series", "motorType", "poles", "mountingType",
-                "climateType", "fireproofMarking", "explosionMarking"};
+                "climateType", "fireproofMarking", "explosionMarking", "motorVoltageType", "phaseCount"};
     }
 
     /**

@@ -29,7 +29,13 @@ public final class FieldKeysCatalog {
             "typeDesignation",
             "typeName",
             "seriesName",
-            "speciesName"
+            "speciesName",
+            // US10.9a: пространство имён sys.* — тот же смысл, явный источник
+            "sys.typeCode",
+            "sys.typeName",
+            "sys.seriesName",
+            "sys.speciesName",
+            "sys.templateName"
     );
 
     /** Системные вычисляемые поля (ComputedFieldsLibrary). */

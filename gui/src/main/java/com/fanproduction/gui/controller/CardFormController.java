@@ -88,6 +88,12 @@ public class CardFormController {
     /** Поля, для которых уже настроена синхронизация количества компонента. */
     private final java.util.Set<String> quantitySyncInstalled = new java.util.HashSet<>();
 
+    /** US10.9a: id выбранных связанных сущностей (мотор-колесо и др.). */
+    private final Map<String, Long> selectedReferenceIds = new HashMap<>();
+
+    /** US10.9a: значения, подставленные из связанной карточки (mw*). */
+    private final Map<String, Object> pulledValues = new HashMap<>();
+
     /** Выбранные компоненты по полям: нужно для синхронизации количества. */
     private final Map<String, Long> selectedComponentIds = new HashMap<>();
 
@@ -763,32 +769,48 @@ public class CardFormController {
      */
     private Map<String, Object> collectAllValues() {
         Map<String, Object> values = new HashMap<>();
-        // US10.7.5j: какие вычисляемые поля правились вручную — сохраняем вместе с карточкой
         if (!manuallyEditedComputed.isEmpty()) {
             values.put("__manualComputed", new java.util.ArrayList<>(manuallyEditedComputed));
         }
-
 
         for (Map.Entry<String, Node> entry : fieldControls.entrySet()) {
             String key = entry.getKey();
             Node control = entry.getValue();
 
-            // US10.7.4: скрытые поля не сохраняем — иначе значения по умолчанию
-            // (температура, маркировка взрывозащиты) попадают в карточку
-            // при исполнении «C», где этих полей быть не должно
-            if (control != null && !control.isVisible()) {
+            FieldMetadataDto meta = fieldMetadata.get(key);
+            boolean dataField = meta != null && "HIDDEN".equalsIgnoreCase(meta.getType());
+
+            // US10.7.4: поля, скрытые условием, не сохраняем (иначе дефолты
+            // «огнестойкости» попадают в карточку исполнения «C»).
+            // US10.8: HIDDEN-поля — это данные (mw*), их сохраняем всегда.
+            if (control != null && !control.isVisible() && !dataField) {
                 continue;
             }
 
-            if (control instanceof TextField tf) {
-                String text = tf.getText() != null ? tf.getText().trim() : "";
-                if (!text.isEmpty()) values.put(key, com.fanproduction.gui.util.NumberTextNormalizer.normalize(text));
-            } else if (control instanceof ComboBox<?> cb) {
-                if (cb.getValue() != null) values.put(key, cb.getValue());
-            } else if (control instanceof CheckBox ch) {
-                values.put(key, ch.isSelected());
+            Object value = com.fanproduction.gui.util.FieldValueExtractor.extract(control);
+            if (value == null) {
+                continue;
             }
+            if (value instanceof String text && text.isBlank()) {
+                continue;
+            }
+            values.put(key, com.fanproduction.gui.util.NumberTextNormalizer.normalize(value));
         }
+
+        // US10.9a: значения полей выбора берём из карты выбранного, даже если контрол
+        // не отдаёт userData (HBox/Label) — иначе motorWheel терялся при сохранении
+        selectedReferenceIds.forEach(values::putIfAbsent);
+        // значения из связанной карточки важнее пустых контролов
+        pulledValues.forEach(values::put);
+        // при редактировании сохраняем ранее выбранные ссылки, даже если контрол их не отдал
+        if (existingCard != null && existingCard.getFields() != null) {
+            existingCard.getFields().forEach((key, value) -> {
+                if (value instanceof Number number && fieldControls.containsKey(key)) {
+                    values.putIfAbsent(key, number.longValue());
+                }
+            });
+        }
+        log.info("[SAVE] полей к сохранению: {}, ключи: {}", values.size(), values.keySet());
         return values;
     }
 
@@ -1207,6 +1229,9 @@ public class CardFormController {
             }
         }
 
+        // US10.9a: выбранные связанные сущности (мотор-колесо) — в сохранение
+        selectedReferenceIds.forEach(fields::putIfAbsent);
+        pulledValues.forEach(fields::putIfAbsent);
         for (Map.Entry<String, TextField> entry : referenceFields.entrySet()) {
             String fieldName = entry.getKey();
             TextField refField = entry.getValue();
@@ -1228,7 +1253,8 @@ public class CardFormController {
             fields.put("templateVersionId", fanFormMetadata.getTemplateVersionId());
 
             // Служебные поля для отображения (не участвуют в маркировке)
-            if (fanFormMetadata.getTypeName() != null) {
+            // US10.9a: если fanType есть в шаблоне — не затираем его значением типа
+            if (fanFormMetadata.getTypeName() != null && !fieldControls.containsKey("fanType")) {
                 fields.put("fanType", fanFormMetadata.getTypeName());
             }
             // fanSubtype = имя вида («Прямоугольный»), не серия
@@ -1676,6 +1702,7 @@ public class CardFormController {
         new Thread(() -> {
             try {
                 Map<String, Object> sourceFields = loadSourceFields(config.referenceType(), selectedId);
+                log.info("[PULL] {} id={} поля: {}", config.fieldName(), selectedId, sourceFields.keySet());
                 String displayName = computeDisplayName(config.referenceType(), sourceFields);
 
                 Platform.runLater(() -> {
@@ -1696,9 +1723,14 @@ public class CardFormController {
 
                     // 3. fieldName ← selectedId
                     setFieldValue(config.fieldName(), selectedId, true);
+                    selectedReferenceIds.put(config.fieldName(), selectedId);
 
-                    // 4. pullFrom — применяем маппинг
                     applyPullFrom(config, sourceFields);
+
+                    // US10.8: показываем маркировку выбранного МК в отдельном поле
+                    if (fieldControls.containsKey("mwFullMarking")) {
+                        setFieldValue("mwFullMarking", displayName, true);
+                    }
 
                     // 5. addToProduct — добавляем в таблицу (только для COMPONENT)
                     if (canAddToProduct) {
@@ -1814,19 +1846,30 @@ public class CardFormController {
      * Применить маппинг {@code pullFrom} к полям формы.
      */
     private void applyPullFrom(SelectableFieldConfig config, Map<String, Object> sourceFields) {
-        if (config.pullFrom() == null || config.pullFrom().isEmpty()) return;
+        if (config.pullFrom() == null || config.pullFrom().isEmpty()) {
+            return;
+        }
 
         for (Map.Entry<String, String> entry : config.pullFrom().entrySet()) {
             String sourceKey = entry.getKey();
             String targetKey = entry.getValue();
-
-            if (sourceKey == null || targetKey == null) continue;
+            if (sourceKey == null || targetKey == null) {
+                continue;
+            }
 
             Object value = sourceFields.get(sourceKey);
-            if (value != null) {
+            if (value == null) {
+                continue;
+            }
+            // US10.9a: храним подставленное значение независимо от наличия контрола
+            pulledValues.put(targetKey, value);
+            if (fieldControls.containsKey(targetKey)) {
                 setFieldValue(targetKey, value, true);
             }
         }
+
+        // US10.8: после подстановки пересчитываем вычисляемые поля (коды, маркировка)
+        refreshAllComputedFields();
     }
 
 }
