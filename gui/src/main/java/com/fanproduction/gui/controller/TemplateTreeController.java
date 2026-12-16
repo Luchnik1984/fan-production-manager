@@ -722,7 +722,8 @@ public class TemplateTreeController {
             Button okButton = (Button) dialog.getDialogPane().lookupButton(
                     dialog.getDialogPane().getButtonTypes().get(0));
             okButton.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
-                if (designationField.getText().trim().isEmpty()
+                if (typeNameField.getText().trim().isEmpty()
+                        || designationField.getText().trim().isEmpty()
                         || seriesField.getText().trim().isEmpty()) {
                     showAlert("Ошибка", "Обозначение типа и серия обязательны", Alert.AlertType.WARNING);
                     event.consume();
