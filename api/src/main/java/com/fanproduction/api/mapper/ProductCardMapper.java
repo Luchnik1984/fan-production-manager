@@ -48,6 +48,16 @@ public class ProductCardMapper {
                 field.setAccessible(true);
                 try {
                     Object value = field.get(card);
+                    // US10.9: динамические поля карточки раскладываем по ключам,
+                    // иначе motorWheel, mw* и другие не возвращаются при открытии
+                    if ("dynamicFields".equals(field.getName()) && value instanceof Map<?, ?> dynamic) {
+                        dynamic.forEach((k, v) -> {
+                            if (k != null && v != null) {
+                                fields.put(String.valueOf(k), v);
+                            }
+                        });
+                        continue;
+                    }
                     if (value != null) {
                         fields.put(field.getName(), value);
                     }
@@ -56,6 +66,11 @@ public class ProductCardMapper {
                 }
             }
             clazz = clazz.getSuperclass();
+        }
+
+        // US10.9: name лежит в BaseProductCard, который не обходим рефлексией
+        if (card.getName() != null) {
+            fields.putIfAbsent("name", card.getName());
         }
 
         return fields;
