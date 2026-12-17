@@ -395,8 +395,12 @@ public class CardFormController {
             Label label = new Label(field.getLabel() + (field.isRequired() ? " *" : ":"));
             label.setStyle("-fx-font-weight: bold;");
 
-            Node control = createControlForField(field,
-                    existingCard != null ? existingCard.getFields().get(field.getName()) : null);
+            // US10.9: при редактировании отсутствующее значение — пустое,
+            // значение по умолчанию подставляется только в новой карточке
+            Object existingValue = existingCard != null
+                    ? existingCard.getFields().getOrDefault(field.getName(), "")
+                    : null;
+            Node control = createControlForField(field, existingValue);
 
             // Контейнер для поля и подсказки
             VBox fieldContainer = new VBox(2);
@@ -1231,6 +1235,14 @@ public class CardFormController {
 
         // US10.9a: выбранные связанные сущности (мотор-колесо) — в сохранение
         selectedReferenceIds.forEach(fields::putIfAbsent);
+        // US10.9: при редактировании ссылки сохраняем, даже если контрол не отдал значение
+        if (existingCard != null && existingCard.getFields() != null) {
+            existingCard.getFields().forEach((key, value) -> {
+                if (value instanceof Number number && fieldControls.containsKey(key)) {
+                    fields.putIfAbsent(key, number.longValue());
+                }
+            });
+        }
         pulledValues.forEach(fields::putIfAbsent);
         for (Map.Entry<String, TextField> entry : referenceFields.entrySet()) {
             String fieldName = entry.getKey();
@@ -1278,6 +1290,10 @@ public class CardFormController {
             }
         }
 
+        // US10.9: пустое наименование тоже сохраняем (означает «без префикса»)
+        if (fieldControls.containsKey("name")) {
+            fields.put("name", name);
+        }
         final String finalName = name;
         final Map<String, Object> finalFields = fields;
         final Long finalId = existingCard != null ? existingCard.getId() : null;

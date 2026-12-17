@@ -135,7 +135,7 @@ public class DynamicCardServiceImpl implements DynamicCardService {
 
         card.setFullMarking(marking);
         card.setCode(articleGenerator.next(resolveArticlePrefix(card.getProductTypeId())));
-        if (card.getName() == null || card.getName().isBlank()) {
+        if (card.getName() == null) {
             card.setName(marking);
         }
         DynamicCardEntity saved = fanCardRepository.save(card);
@@ -175,7 +175,7 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         ensureMarkingUnique(newMarking, cardId);
 
         card.setFullMarking(newMarking);
-        if (card.getName() == null || card.getName().isBlank()) {
+        if (card.getName() == null) {
             card.setName(newMarking);
         }
 
@@ -211,7 +211,7 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         ensureMarkingUnique(newMarking, cardId);
 
         card.setFullMarking(newMarking);
-        if (card.getName() == null || card.getName().isBlank()) {
+        if (card.getName() == null) {
             card.setName(newMarking);
         }
 
@@ -347,9 +347,9 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         Map<String, Object> safeValues = values != null ? values : Map.of();
 
         // name
-        Object nameValue = safeValues.get("name");
-        if (nameValue != null && !nameValue.toString().isBlank()) {
-            card.setName(nameValue.toString().trim());
+        if (safeValues.containsKey("name")) {
+            Object nameValue = safeValues.get("name");
+            card.setName(nameValue == null ? "" : nameValue.toString().trim());
         } else if (card.getName() == null && defaultName != null) {
             card.setName(defaultName);
         }
