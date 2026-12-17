@@ -76,4 +76,44 @@ public final class FieldKeysCatalog {
         result.addAll(ALL_SYSTEM_FIELDS);
         return result;
     }
+    /** US10.9: варианты выбора поля с подписями и группами источников. */
+    public static List<FieldKeyOption> options(List<com.fanproduction.gui.dto.fan.FieldDefinitionDto> templateFields) {
+        List<FieldKeyOption> result = new java.util.ArrayList<>();
+        if (templateFields != null) {
+            for (var f : templateFields) {
+                if (f != null && f.getKey() != null) {
+                    result.add(new FieldKeyOption(f.getKey(), f.getLabel(), "Поля шаблона"));
+                }
+            }
+        }
+        for (String key : SYSTEM_METADATA_FIELDS) {
+            result.add(new FieldKeyOption(key, labelFor(key), key.startsWith("sys.") ? "Системные sys.*" : "Системные"));
+        }
+        for (String key : SYSTEM_COMPUTED_FIELDS) {
+            result.add(new FieldKeyOption(key, labelFor(key), "Вычисляемые"));
+        }
+        return result;
+    }
+
+    public static FieldKeyOption find(List<FieldKeyOption> options, String key) {
+        if (key == null) return null;
+        return options.stream().filter(o -> key.equals(o.key())).findFirst().orElse(null);
+    }
+
+    private static String labelFor(String key) {
+        return switch (key) {
+            case "typeDesignation", "sys.typeCode" -> "Обозначение типа";
+            case "typeName", "sys.typeName" -> "Наименование типа";
+            case "seriesName", "sys.seriesName" -> "Серия";
+            case "speciesName", "sys.speciesName" -> "Вид";
+            case "sys.templateName" -> "Шаблон";
+            case "wheelDiameter" -> "Диаметр колеса";
+            case "wheelFormulaAxial" -> "Формула колеса (осевое)";
+            case "wheelFormulaRadial" -> "Формула колеса (радиальное)";
+            case "fireproofMarking" -> "Маркировка огнестойкости";
+            case "explosionMarking" -> "Маркировка взрывозащиты";
+            default -> key;
+        };
+    }
 }
+
