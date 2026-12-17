@@ -43,7 +43,7 @@ public class FieldControlFactory {
      * @return созданный Node
      */
     public Node createControl(FieldMetadataDto field, Object existingValue, Map<String, Node> fieldControls) {
-        return switch (field.getType()) {
+        Node node = switch (field.getType()) {
             case "text", "computed" -> createTextField(field, existingValue);
             case "number" -> createNumberField(field, existingValue);
             case "double" -> createDoubleField(field, existingValue);
@@ -53,6 +53,20 @@ public class FieldControlFactory {
             case "hidden" -> createHiddenField(field, existingValue);
             default -> createDefaultField(field, existingValue);
         };
+        // US10.9: поле, помеченное в конструкторе как неизменяемое, нельзя менять
+        if (field.isReadOnly()) {
+            if (node instanceof TextField tf) {
+                tf.setEditable(false);
+                if (!"computed".equalsIgnoreCase(field.getType())) {
+                    tf.setStyle("-fx-background-color: #f0f0f0; -fx-text-fill: #555;");
+                }
+            } else if (node instanceof javafx.scene.control.Control control) {
+                control.setDisable(true);
+            } else {
+                node.setDisable(true);
+            }
+        }
+        return node;
     }
 
     // ========== МЕТОДЫ СОЗДАНИЯ ==========

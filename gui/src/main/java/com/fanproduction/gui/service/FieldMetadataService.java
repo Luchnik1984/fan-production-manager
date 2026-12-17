@@ -675,7 +675,8 @@ public class FieldMetadataService {
         }
 
         // COMPUTED-поля в GUI — read-only
-        target.setReadOnly("COMPUTED".equals(source.getType()));
+        // US10.9: неизменяемость задаётся в шаблоне; COMPUTED тоже только чтение
+        target.setReadOnly("COMPUTED".equals(source.getType()) || Boolean.TRUE.equals(source.getReadOnly()));
 
         return target;
     }
