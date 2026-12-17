@@ -112,6 +112,15 @@ public final class FieldKeysCatalog {
             case "wheelFormulaRadial" -> "Формула колеса (радиальное)";
             case "fireproofMarking" -> "Маркировка огнестойкости";
             case "explosionMarking" -> "Маркировка взрывозащиты";
+            case "climateTypeMarking" -> "Маркировка климатического исполнения";
+            case "positionMarking" -> "Маркировка положения";
+            case "connectionTypeMarking" -> "Маркировка типа подключения";
+            case "wheelSizeMarking" -> "Маркировка типоразмера колеса";
+            case "voltageCode" -> "Код напряжения";
+            case "executionMarking" -> "Маркировка исполнения";
+            case "sizeMarking" -> "Маркировка типоразмера";
+            case "powerMarking" -> "Маркировка мощности";
+            case "bladeMarking" -> "Маркировка лопастей";
             default -> key;
         };
     }
