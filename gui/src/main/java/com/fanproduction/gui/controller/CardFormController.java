@@ -1228,6 +1228,11 @@ public class CardFormController {
             FieldMetadataDto metadata = fieldMetadata.get(fieldName);
 
             Object value = getControlValue(control, fieldName, metadata);
+            if (value == null && control != null
+                    && control.getProperties().get("selectableBox")
+                    instanceof com.fanproduction.gui.component.TreeSelectableComponentBox box) {
+                value = box.getSelectedId();
+            }
             if (value != null) {
                 fields.put(fieldName, value);
             }
@@ -1276,7 +1281,7 @@ public class CardFormController {
         }
 
         // FAN: если name пустое — автозаполняем из fullMarking
-        if ("DYNAMIC".equals(cardType) && name.isEmpty()) {
+        if ("DYNAMIC".equals(cardType) && name.isEmpty() && !fieldControls.containsKey("name")) {
             Node fmControl = fieldControls.get("fullMarking");
             if (fmControl instanceof TextField fmField) {
                 String fm = fmField.getText() != null ? fmField.getText().trim() : "";
@@ -1301,7 +1306,7 @@ public class CardFormController {
         final Long existingCardId = getCurrentCardId();
 
         // ВАЛИДАЦИЯ
-        if (finalName.isEmpty()) {
+        if (finalName.isEmpty() && !fieldControls.containsKey("name")) {
             showAlert("Ошибка", "Наименование обязательно для заполнения", Alert.AlertType.ERROR);
             return;
         }
