@@ -1523,7 +1523,53 @@ public class CardFormController {
      * Загружает дополнительные данные для редактирования карточки
      * (например, имя компонента ступицы для радиального колеса)
      */
+    /**
+     * US10.9: восстановить выбранное мотор-колесо по маркировке, если в старой
+     * карточке не сохранился его id (контрол не знает выбор, но mw* и маркировка есть).
+     */
+    private void restoreSelectableReferences() {
+        if (existingCard == null || existingCard.getFields() == null) {
+            return;
+        }
+        Map<String, Object> fields = existingCard.getFields();
+        for (FieldMetadataDto meta : fieldMetadata.values()) {
+            if (!"MOTOR_WHEEL".equals(meta.getReferenceType())) {
+                continue;
+            }
+            if (fields.get(meta.getName()) instanceof Number) {
+                continue;
+            }
+            Object markingValue = fields.get("mwFullMarking");
+            if (markingValue == null || String.valueOf(markingValue).isBlank()) {
+                continue;
+            }
+            String marking = String.valueOf(markingValue);
+            try {
+                for (ProductCardDto card : ProductCardClient.getCardsByType("MOTOR_WHEEL")) {
+                    String cardMarking = card.getFields() != null && card.getFields().get("fullMarking") != null
+                            ? String.valueOf(card.getFields().get("fullMarking"))
+                            : card.getName();
+                    if (marking.equals(cardMarking)) {
+                        selectedReferenceIds.put(meta.getName(), card.getId());
+                        Node control = fieldControls.get(meta.getName());
+                        if (control != null && control.getProperties().get("selectableBox")
+                                instanceof com.fanproduction.gui.component.TreeSelectableComponentBox box) {
+                            box.setSelectedId(card.getId());
+                        }
+                        log.info("[EDIT-RESTORE] {} -> id={} по маркировке {}",
+                                meta.getName(), card.getId(), marking);
+                        break;
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("Не удалось восстановить ссылку по маркировке {}: {}", marking, e.getMessage());
+            }
+        }
+    }
+
     private void loadAdditionalData() {
+        restoreSelectableReferences();
+
         if (existingCard == null) return;
 
         String cardType = existingCard.getCardType();
