@@ -15,6 +15,12 @@ import java.util.Map;
 @Component
 public class ProductCardMapper {
 
+    private final com.fanproduction.template.repository.ProductTypeRepository productTypeRepository;
+
+    public ProductCardMapper(com.fanproduction.template.repository.ProductTypeRepository productTypeRepository) {
+        this.productTypeRepository = productTypeRepository;
+    }
+
     /**
      * Преобразует сущность карточки в DTO с динамическими полями
      */
@@ -66,6 +72,13 @@ public class ProductCardMapper {
                 }
             }
             clazz = clazz.getSuperclass();
+        }
+
+        // US10.9: наименование типа продукции для строки списка
+        if (card instanceof com.fanproduction.core.entity.product.DynamicCardEntity dynamicCard
+                && dynamicCard.getProductTypeId() != null && productTypeRepository != null) {
+            productTypeRepository.findById(dynamicCard.getProductTypeId())
+                    .ifPresent(type -> fields.put("productTypeName", type.getName()));
         }
 
         // US10.9: name лежит в BaseProductCard, который не обходим рефлексией

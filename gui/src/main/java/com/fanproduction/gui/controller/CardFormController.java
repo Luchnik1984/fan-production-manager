@@ -1264,7 +1264,7 @@ public class CardFormController {
         }
 
         // FAN: если name пустое — автозаполняем из fullMarking
-        if ("DYNAMIC".equals(cardType) && name.isEmpty()) {
+        if ("DYNAMIC".equals(cardType) && name.isEmpty() && !fieldControls.containsKey("name")) {
             Node fmControl = fieldControls.get("fullMarking");
             if (fmControl instanceof TextField fmField) {
                 String fm = fmField.getText() != null ? fmField.getText().trim() : "";
@@ -1278,6 +1278,10 @@ public class CardFormController {
             }
         }
 
+        if (fieldControls.containsKey("name")) {
+            fields.put("name", name);
+        }
+
         final String finalName = name;
         final Map<String, Object> finalFields = fields;
         final Long finalId = existingCard != null ? existingCard.getId() : null;
@@ -1285,7 +1289,7 @@ public class CardFormController {
         final Long existingCardId = getCurrentCardId();
 
         // ВАЛИДАЦИЯ
-        if (finalName.isEmpty()) {
+        if (finalName.isEmpty() && !fieldControls.containsKey("name")) {
             showAlert("Ошибка", "Наименование обязательно для заполнения", Alert.AlertType.ERROR);
             return;
         }

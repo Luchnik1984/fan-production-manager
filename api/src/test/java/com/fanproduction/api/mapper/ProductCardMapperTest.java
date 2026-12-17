@@ -20,7 +20,7 @@ class ProductCardMapperTest {
         card.setName("Вентилятор канальный");
         card.setDynamicFields(Map.of("motorWheel", 1L, "mwSize", 280, "wheelCode", "FC280"));
 
-        Map<String, Object> fields = new ProductCardMapper().toResponse(card).getFields();
+        Map<String, Object> fields = new ProductCardMapper(null).toResponse(card).getFields();
 
         assertThat(fields).containsEntry("motorWheel", 1L);
         assertThat(fields).containsEntry("mwSize", 280);

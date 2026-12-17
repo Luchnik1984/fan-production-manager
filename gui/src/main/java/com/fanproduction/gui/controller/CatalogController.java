@@ -216,10 +216,14 @@ public class CatalogController {
         if ("DYNAMIC".equals(cardType)) {
             String fullMarking = fields != null ? (String) fields.get("fullMarking") : null;
             String name = dto.getName();
+            if (name == null || name.isBlank() || name.equals(fullMarking)) {
+                Object typeName = fields != null ? fields.get("productTypeName") : null;
+                name = typeName != null ? String.valueOf(typeName) : null;
+            }
             if (fullMarking == null || fullMarking.isEmpty()) {
                 return name != null ? name : "";
             }
-            if (name != null && !name.isBlank() && !name.equals(fullMarking)) {
+            if (name != null && !name.isBlank()) {
                 return name + " " + fullMarking;
             }
             return fullMarking;
