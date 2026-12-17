@@ -395,12 +395,8 @@ public class CardFormController {
             Label label = new Label(field.getLabel() + (field.isRequired() ? " *" : ":"));
             label.setStyle("-fx-font-weight: bold;");
 
-            // US10.9: при редактировании отсутствующее значение — пустое,
-            // значение по умолчанию подставляется только в новой карточке
-            Object existingValue = existingCard != null
-                    ? existingCard.getFields().getOrDefault(field.getName(), "")
-                    : null;
-            Node control = createControlForField(field, existingValue);
+            Node control = createControlForField(field,
+                    existingCard != null ? existingCard.getFields().get(field.getName()) : null);
 
             // Контейнер для поля и подсказки
             VBox fieldContainer = new VBox(2);
@@ -1228,11 +1224,6 @@ public class CardFormController {
             FieldMetadataDto metadata = fieldMetadata.get(fieldName);
 
             Object value = getControlValue(control, fieldName, metadata);
-            if (value == null && control != null
-                    && control.getProperties().get("selectableBox")
-                    instanceof com.fanproduction.gui.component.TreeSelectableComponentBox box) {
-                value = box.getSelectedId();
-            }
             if (value != null) {
                 fields.put(fieldName, value);
             }
@@ -1240,14 +1231,6 @@ public class CardFormController {
 
         // US10.9a: выбранные связанные сущности (мотор-колесо) — в сохранение
         selectedReferenceIds.forEach(fields::putIfAbsent);
-        // US10.9: при редактировании ссылки сохраняем, даже если контрол не отдал значение
-        if (existingCard != null && existingCard.getFields() != null) {
-            existingCard.getFields().forEach((key, value) -> {
-                if (value instanceof Number number && fieldControls.containsKey(key)) {
-                    fields.putIfAbsent(key, number.longValue());
-                }
-            });
-        }
         pulledValues.forEach(fields::putIfAbsent);
         for (Map.Entry<String, TextField> entry : referenceFields.entrySet()) {
             String fieldName = entry.getKey();
@@ -1281,7 +1264,7 @@ public class CardFormController {
         }
 
         // FAN: если name пустое — автозаполняем из fullMarking
-        if ("DYNAMIC".equals(cardType) && name.isEmpty() && !fieldControls.containsKey("name")) {
+        if ("DYNAMIC".equals(cardType) && name.isEmpty()) {
             Node fmControl = fieldControls.get("fullMarking");
             if (fmControl instanceof TextField fmField) {
                 String fm = fmField.getText() != null ? fmField.getText().trim() : "";
@@ -1295,10 +1278,6 @@ public class CardFormController {
             }
         }
 
-        // US10.9: пустое наименование тоже сохраняем (означает «без префикса»)
-        if (fieldControls.containsKey("name")) {
-            fields.put("name", name);
-        }
         final String finalName = name;
         final Map<String, Object> finalFields = fields;
         final Long finalId = existingCard != null ? existingCard.getId() : null;
@@ -1306,7 +1285,7 @@ public class CardFormController {
         final Long existingCardId = getCurrentCardId();
 
         // ВАЛИДАЦИЯ
-        if (finalName.isEmpty() && !fieldControls.containsKey("name")) {
+        if (finalName.isEmpty()) {
             showAlert("Ошибка", "Наименование обязательно для заполнения", Alert.AlertType.ERROR);
             return;
         }
@@ -1523,53 +1502,7 @@ public class CardFormController {
      * Загружает дополнительные данные для редактирования карточки
      * (например, имя компонента ступицы для радиального колеса)
      */
-    /**
-     * US10.9: восстановить выбранное мотор-колесо по маркировке, если в старой
-     * карточке не сохранился его id (контрол не знает выбор, но mw* и маркировка есть).
-     */
-    private void restoreSelectableReferences() {
-        if (existingCard == null || existingCard.getFields() == null) {
-            return;
-        }
-        Map<String, Object> fields = existingCard.getFields();
-        for (FieldMetadataDto meta : fieldMetadata.values()) {
-            if (!"MOTOR_WHEEL".equals(meta.getReferenceType())) {
-                continue;
-            }
-            if (fields.get(meta.getName()) instanceof Number) {
-                continue;
-            }
-            Object markingValue = fields.get("mwFullMarking");
-            if (markingValue == null || String.valueOf(markingValue).isBlank()) {
-                continue;
-            }
-            String marking = String.valueOf(markingValue);
-            try {
-                for (ProductCardDto card : ProductCardClient.getCardsByType("MOTOR_WHEEL")) {
-                    String cardMarking = card.getFields() != null && card.getFields().get("fullMarking") != null
-                            ? String.valueOf(card.getFields().get("fullMarking"))
-                            : card.getName();
-                    if (marking.equals(cardMarking)) {
-                        selectedReferenceIds.put(meta.getName(), card.getId());
-                        Node control = fieldControls.get(meta.getName());
-                        if (control != null && control.getProperties().get("selectableBox")
-                                instanceof com.fanproduction.gui.component.TreeSelectableComponentBox box) {
-                            box.setSelectedId(card.getId());
-                        }
-                        log.info("[EDIT-RESTORE] {} -> id={} по маркировке {}",
-                                meta.getName(), card.getId(), marking);
-                        break;
-                    }
-                }
-            } catch (Exception e) {
-                log.warn("Не удалось восстановить ссылку по маркировке {}: {}", marking, e.getMessage());
-            }
-        }
-    }
-
     private void loadAdditionalData() {
-        restoreSelectableReferences();
-
         if (existingCard == null) return;
 
         String cardType = existingCard.getCardType();

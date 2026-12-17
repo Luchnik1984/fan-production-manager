@@ -200,9 +200,7 @@ public class FieldControlFactory {
             treeBox.setSelectedId(((Number) existingValue).longValue());
         }
 
-        Node container = treeBox.getContainer();
-        container.getProperties().put("selectableBox", treeBox);
-        return container;
+        return treeBox.getContainer();
     }
 
     private TreeSelectableComponentBox buildTreeSelectableComponentBox(FieldMetadataDto field, boolean effectiveAddToProduct) {
