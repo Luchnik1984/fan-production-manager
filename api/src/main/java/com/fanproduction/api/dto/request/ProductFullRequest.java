@@ -23,7 +23,6 @@ public record ProductFullRequest(
         @NotBlank(message = "Тип карточки обязателен")
         String cardType,
 
-        @NotBlank(message = "Наименование обязательно")
         String name,
 
         @NotNull(message = "Поля карточки обязательны")
