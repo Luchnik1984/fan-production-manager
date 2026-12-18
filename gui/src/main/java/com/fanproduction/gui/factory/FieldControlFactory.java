@@ -134,7 +134,8 @@ public class FieldControlFactory {
     private Node createDoubleField(FieldMetadataDto field, Object existingValue) {
         TextField doubleField = new TextField();
         if (existingValue != null) {
-            doubleField.setText(NumberFormatter.formatNumber(existingValue));
+            // US10.9: сохраняем запятую в дробных («6,3»), не меняем на точку
+            doubleField.setText(NumberFormatter.formatNumber(existingValue).replace('.', ','));
         }
         if (field.getDefaultValue() != null && existingValue == null) {
             doubleField.setText(field.getDefaultValue());

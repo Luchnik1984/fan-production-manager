@@ -356,22 +356,6 @@ public class CardFormController {
         grid.add(nameField, 1, row);
         fieldControls.put("name", nameField);
 
-        // US10.9: артикул — системное поле, только чтение
-        Label codeLabel = new Label("Артикул:");
-        codeLabel.setStyle("-fx-font-weight: bold;");
-        TextField codeField = new TextField();
-        codeField.setEditable(false);
-        codeField.setStyle("-fx-background-color: #f0f0f0; -fx-text-fill: #555;");
-        if (existingCard != null && existingCard.getCode() != null) {
-            codeField.setText(existingCard.getCode());
-        } else {
-            codeField.setPromptText("Присвоится после сохранения");
-        }
-        grid.add(codeLabel, 0, row);
-        grid.add(codeField, 1, row);
-        fieldControls.put("code", codeField);
-        row++;
-
         // US10.9: «Наименование» — системное поле карточки (видимо для всех типов)
         row++;
 
@@ -1528,6 +1512,19 @@ public class CardFormController {
      * (например, имя компонента ступицы для радиального колеса)
      */
     private void loadAdditionalData() {
+        // US10.9: сохранённые данные мотор-колеса (mw*) и id — в карту подстановки,
+        // чтобы «Восстановить маркировку» считала коды по реальным данным
+        if (existingCard.getFields() != null) {
+            existingCard.getFields().forEach((key, value) -> {
+                if (key != null && key.startsWith("mw") && value != null) {
+                    pulledValues.put(key, value);
+                }
+            });
+            Object mwId = existingCard.getFields().get("motorWheel");
+            if (mwId instanceof Number number) {
+                selectedReferenceIds.put("motorWheel", number.longValue());
+            }
+        }
         if (existingCard == null) return;
 
         String cardType = existingCard.getCardType();
