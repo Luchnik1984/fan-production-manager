@@ -38,7 +38,9 @@ public record FieldDefinition(
          * {@code null} — поле попадает в группу по умолчанию. Необязательное
          * свойство: старые шаблоны без него читаются как есть (US10.6).
          */
-        String group
+        String group,
+        /** US10.9: поле нельзя изменять в карточке (только чтение). */
+        Boolean readOnly
 ) {
 
     /**
@@ -63,7 +65,21 @@ public record FieldDefinition(
                            String formula) {
         this(key, label, type, required, defaultValue, options, hint, referenceType,
                 targetFieldName, role, addToProduct, pullFrom, visibleIf, requiredIf,
-                onSelect, displayOrder, formula, null);
+                onSelect, displayOrder, formula, null, null);
+    }
+
+    /**
+     * Конструктор с группой — совместимость с существующим кодом (US10.6).
+     */
+    public FieldDefinition(String key, String label, FieldType type, boolean required,
+                           String defaultValue, List<String> options, String hint,
+                           String referenceType, String targetFieldName, String role,
+                           Boolean addToProduct, Map<String, String> pullFrom,
+                           Condition visibleIf, Condition requiredIf, OnSelectAction onSelect,
+                           Integer displayOrder, String formula, String group) {
+        this(key, label, type, required, defaultValue, options, hint, referenceType,
+                targetFieldName, role, addToProduct, pullFrom, visibleIf, requiredIf,
+                onSelect, displayOrder, formula, group, null);
     }
 
     /**

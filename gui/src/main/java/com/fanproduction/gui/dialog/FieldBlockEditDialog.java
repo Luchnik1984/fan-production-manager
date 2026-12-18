@@ -31,7 +31,7 @@ import java.util.Set;
 public class FieldBlockEditDialog {
 
     private final Dialog<ButtonType> dialog;
-    private final ComboBox<String> fieldKeyCombo = new ComboBox<>();
+    private final ComboBox<com.fanproduction.gui.util.FieldKeyOption> fieldKeyCombo = new ComboBox<>();
 
     private MarkingRuleElementDto result;
 
@@ -43,8 +43,12 @@ public class FieldBlockEditDialog {
         dialog.setResizable(false);
         dialog.getDialogPane().setPrefWidth(600);
 
-        Set<String> options = FieldKeysCatalog.collect(templateFields);
+        var options = FieldKeysCatalog.options(templateFields);
         fieldKeyCombo.getItems().setAll(options);
+        fieldKeyCombo.setConverter(new javafx.util.StringConverter<>() {
+            @Override public String toString(com.fanproduction.gui.util.FieldKeyOption o) { return o == null ? "" : o.displayText(); }
+            @Override public com.fanproduction.gui.util.FieldKeyOption fromString(String s) { return null; }
+        });
         fieldKeyCombo.setPrefWidth(350);
         fieldKeyCombo.setEditable(false);
         fieldKeyCombo.setPromptText("Выберите поле");
@@ -73,7 +77,7 @@ public class FieldBlockEditDialog {
         dialog.getDialogPane().setContent(content);
 
         if (existing != null && existing.getFieldKey() != null) {
-            fieldKeyCombo.setValue(existing.getFieldKey());
+            fieldKeyCombo.setValue(FieldKeysCatalog.find(options, existing.getFieldKey()));
         }
 
         Button okButton = (Button) dialog.getDialogPane().lookupButton(
@@ -95,7 +99,8 @@ public class FieldBlockEditDialog {
 
 
     private MarkingRuleElementDto collectAndValidate() {
-        String key = fieldKeyCombo.getValue();
+        com.fanproduction.gui.util.FieldKeyOption selected = fieldKeyCombo.getValue();
+        String key = selected == null ? null : selected.key();
         if (key == null || key.isEmpty()) {
             TemplateControllerHelper.showAlert(dialog.getOwner(),
                     "Ошибка", "Выберите поле", Alert.AlertType.WARNING);

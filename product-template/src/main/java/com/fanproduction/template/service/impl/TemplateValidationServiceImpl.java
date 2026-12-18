@@ -171,7 +171,7 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
                     errors.add("COMPUTED-поле '" + key + "': отсутствует formula");
                 } else {
                     try {
-                        formulaEngine.parse(formula);
+            com.fanproduction.template.formula.dsl.Dsl.validate(formula);
                     } catch (Exception e) {
                         errors.add("COMPUTED-поле '" + key + "': ошибка в формуле — "
                                 + e.getMessage());

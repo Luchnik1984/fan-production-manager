@@ -308,6 +308,9 @@ public class CardViewBuilderImpl implements CardViewBuilder {
             if (HEADER_FIELDS.contains(name)) continue;
             if (COMPONENT_REF_FIELDS.contains(name)) continue;
 
+            // US10.8: поля, скрытые в форме, не показываем и в просмотре
+            if (!com.fanproduction.gui.util.ConditionMatcher.matches(fieldDef.getVisibleIf(), fields)) continue;
+
             // Специальные правила видимости (как в старой CardViewController)
             if ("fireproofMarking".equals(name)
                     || "maxTemperature".equals(name)) {

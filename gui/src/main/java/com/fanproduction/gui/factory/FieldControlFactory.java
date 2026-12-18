@@ -43,7 +43,7 @@ public class FieldControlFactory {
      * @return созданный Node
      */
     public Node createControl(FieldMetadataDto field, Object existingValue, Map<String, Node> fieldControls) {
-        return switch (field.getType()) {
+        Node node = switch (field.getType()) {
             case "text", "computed" -> createTextField(field, existingValue);
             case "number" -> createNumberField(field, existingValue);
             case "double" -> createDoubleField(field, existingValue);
@@ -53,6 +53,20 @@ public class FieldControlFactory {
             case "hidden" -> createHiddenField(field, existingValue);
             default -> createDefaultField(field, existingValue);
         };
+        // US10.9: поле, помеченное в конструкторе как неизменяемое, нельзя менять
+        if (field.isReadOnly()) {
+            if (node instanceof TextField tf) {
+                tf.setEditable(false);
+                if (!"computed".equalsIgnoreCase(field.getType())) {
+                    tf.setStyle("-fx-background-color: #f0f0f0; -fx-text-fill: #555;");
+                }
+            } else if (node instanceof javafx.scene.control.Control control) {
+                control.setDisable(true);
+            } else {
+                node.setDisable(true);
+            }
+        }
+        return node;
     }
 
     // ========== МЕТОДЫ СОЗДАНИЯ ==========
@@ -78,8 +92,15 @@ public class FieldControlFactory {
         // поправить руками, пересчёт не затрёт правку до изменения источников
 
         if ("computed".equalsIgnoreCase(field.getType())) {
-            textField.setEditable(true);
-            textField.setStyle("-fx-background-color: #FFFDE7;");
+            if (field.isReadOnly()) {
+                // вычисляемое и неизменяемое: серый фон, без ручной правки
+                textField.setEditable(false);
+                textField.setStyle("-fx-background-color: #f0f0f0; -fx-text-fill: #555;");
+            } else {
+                // US10.7.4b: значение можно поправить руками
+                textField.setEditable(true);
+                textField.setStyle("-fx-background-color: #FFFDE7;");
+            }
             return textField;
         }
 
@@ -113,7 +134,8 @@ public class FieldControlFactory {
     private Node createDoubleField(FieldMetadataDto field, Object existingValue) {
         TextField doubleField = new TextField();
         if (existingValue != null) {
-            doubleField.setText(NumberFormatter.formatNumber(existingValue));
+            // US10.9: сохраняем запятую в дробных («6,3»), не меняем на точку
+            doubleField.setText(NumberFormatter.formatNumber(existingValue).replace('.', ','));
         }
         if (field.getDefaultValue() != null && existingValue == null) {
             doubleField.setText(field.getDefaultValue());

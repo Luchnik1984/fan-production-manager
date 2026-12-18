@@ -103,6 +103,7 @@ public class FieldEditDialog {
     private final TextField labelField = new TextField();
     private final ComboBox<FieldType> typeCombo = new ComboBox<>();
     private final CheckBox requiredCheck = new CheckBox("Обязательное поле");
+    private final CheckBox readOnlyCheck = new CheckBox("Неизменяемое (только чтение)");
     private final TextField defaultValueField = new TextField();
     private final TextField hintField = new TextField();
     private final TextField orderField = new TextField();
@@ -266,6 +267,7 @@ public class FieldEditDialog {
         grid.add(typeCombo, 1, row++);
         grid.add(new Label(""), 0, row);
         grid.add(requiredCheck, 1, row++);
+        grid.add(readOnlyCheck, 1, row++);
         grid.add(new Label("Значение по умолчанию:"), 0, row);
         grid.add(defaultValueField, 1, row++);
         grid.add(new Label("Подсказка:"), 0, row);
@@ -716,6 +718,7 @@ public class FieldEditDialog {
         labelField.setText(f.getLabel());
         typeCombo.setValue(f.getType() != null ? f.getType() : FieldType.TEXT);
         requiredCheck.setSelected(f.isRequired());
+        readOnlyCheck.setSelected(Boolean.TRUE.equals(f.getReadOnly()));
         defaultValueField.setText(f.getDefaultValue() != null ? f.getDefaultValue() : "");
         hintField.setText(f.getHint() != null ? f.getHint() : "");
         orderField.setText(f.getDisplayOrder() != null
@@ -833,6 +836,7 @@ public class FieldEditDialog {
         dto.setLabel(label);
         dto.setType(type);
         dto.setRequired(requiredCheck.isSelected());
+        dto.setReadOnly(readOnlyCheck.isSelected());
         dto.setDefaultValue(emptyToNull(defaultValueField.getText()));
         dto.setHint(emptyToNull(hintField.getText()));
         try {

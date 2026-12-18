@@ -25,6 +25,14 @@ public class MotorCardEntity extends BaseProductCard {
     @Column(name = "motor_type", length = 20)
     private String motorType;
 
+    /** US10.8: Асинхронный (AC) или электронно-коммутируемый (EC). */
+    @Column(name = "motor_voltage_type", length = 30)
+    private String motorVoltageType;
+
+    /** US10.8: количество фаз для EC. */
+    @Column(name = "phase_count")
+    private Integer phaseCount;
+
     @Column(name = "poles")
     private Integer poles;
 
