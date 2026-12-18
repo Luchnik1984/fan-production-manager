@@ -16,7 +16,6 @@ VALUES (
     'Вентилятор VRK-PatAIR типа P: типоразмер, шумоизоляция, мотор-колесо, климат',
     $json$
     [
-      {"key":"name","label":"Наименование","type":"TEXT","required":false,"defaultValue":"Вентилятор канальный","group":"Основные","displayOrder":0},
       {"key":"fanType","label":"Тип","type":"TEXT","required":true,"defaultValue":"VRK-PatAIR","group":"Основные","displayOrder":1},
       {"key":"series","label":"Серия","type":"TEXT","required":true,"defaultValue":"P","group":"Основные","displayOrder":2},
       {"key":"fanSize","label":"Типоразмер","type":"TEXT","required":true,"hint":"Например: 60-30","group":"Основные","displayOrder":3},
@@ -40,8 +39,7 @@ VALUES (
       {"key":"motorCode","label":"Код двигателя","type":"COMPUTED","required":false,
        "formula":"mwVoltageType = \"Асинхронный (AC)\" ? mwPoles & mwVoltageCode : \"EC\" & mwPhaseCount",
        "group":"Маркировка","displayOrder":21},
-      {"key":"climate","label":"Климатическое исполнение","type":"TEXT","required":false,"hint":"Например: У2","group":"Маркировка","displayOrder":22},
-      {"key":"fullMarking","label":"Полная маркировка","type":"TEXT","required":true,"group":"Маркировка","displayOrder":30}
+      {"key":"climate","label":"Климатическое исполнение","type":"TEXT","required":false,"hint":"Например: У2","group":"Маркировка","displayOrder":22}
     ]
     $json$::jsonb,
     $rule$

@@ -356,6 +356,22 @@ public class CardFormController {
         grid.add(nameField, 1, row);
         fieldControls.put("name", nameField);
 
+        // US10.9: артикул — системное поле, только чтение
+        Label codeLabel = new Label("Артикул:");
+        codeLabel.setStyle("-fx-font-weight: bold;");
+        TextField codeField = new TextField();
+        codeField.setEditable(false);
+        codeField.setStyle("-fx-background-color: #f0f0f0; -fx-text-fill: #555;");
+        if (existingCard != null && existingCard.getCode() != null) {
+            codeField.setText(existingCard.getCode());
+        } else {
+            codeField.setPromptText("Присвоится после сохранения");
+        }
+        grid.add(codeLabel, 0, row);
+        grid.add(codeField, 1, row);
+        fieldControls.put("code", codeField);
+        row++;
+
         // US10.9: «Наименование» — системное поле карточки (видимо для всех типов)
         row++;
 
@@ -366,6 +382,9 @@ public class CardFormController {
         for (FieldMetadataDto field : fields) {
             // US10.9: name — системное поле, объявление в шаблоне игнорируем
             if ("name".equals(field.getName())) {
+            if ("code".equals(field.getName())) {
+                continue;
+            }
                 continue;
             }
             String fieldGroup = field.getGroup() == null || field.getGroup().isBlank()
