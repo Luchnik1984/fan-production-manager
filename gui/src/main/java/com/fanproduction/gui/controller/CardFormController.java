@@ -344,6 +344,10 @@ public class CardFormController {
         Label nameLabel = new Label("Наименование:");
         nameLabel.setStyle("-fx-font-weight: bold;");
         TextField nameField = new TextField();
+        if (existingCard == null && "DYNAMIC".equals(cardType) && fanFormMetadata != null
+                && fanFormMetadata.getTypeName() != null) {
+            nameField.setText(fanFormMetadata.getTypeName());
+        }
         if (existingCard != null && existingCard.getName() != null) {
             nameField.setText(existingCard.getName());
         }
@@ -352,13 +356,7 @@ public class CardFormController {
         grid.add(nameField, 1, row);
         fieldControls.put("name", nameField);
 
-        if (isFan) {
-            // Скрываем, но оставляем в fieldControls (для saveCard)
-            nameLabel.setVisible(false);
-            nameLabel.setManaged(false);
-            nameField.setVisible(false);
-            nameField.setManaged(false);
-        }
+        // US10.9: «Наименование» — системное поле карточки (видимо для всех типов)
         row++;
 
         // Секции формы (US10.6): поля с одинаковой группой идут подряд,
@@ -366,6 +364,10 @@ public class CardFormController {
         String currentGroup = "Основные";
 
         for (FieldMetadataDto field : fields) {
+            // US10.9: name — системное поле, объявление в шаблоне игнорируем
+            if ("name".equals(field.getName())) {
+                continue;
+            }
             String fieldGroup = field.getGroup() == null || field.getGroup().isBlank()
                     ? "Основные"
                     : field.getGroup();
