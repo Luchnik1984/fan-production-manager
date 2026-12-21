@@ -836,6 +836,11 @@ public class CardFormController {
         programmaticUpdate = true;
         try {
         String textValue = value != null ? value.toString() : "";
+        // US10.9: дробные показываем с запятой («6,3»), а не Double.toString() «6.3»
+        if (value != null && fieldMetadata.containsKey(fieldName)
+                && "double".equals(fieldMetadata.get(fieldName).getType())) {
+            textValue = com.fanproduction.gui.util.NumberFormatter.formatNumber(value).replace('.', ',');
+        }
         // US10.7.5l: диагностика — кто программно перезаписывает вычисляемое поле
         if (fieldMetadata.containsKey(fieldName)
                 && fieldMetadata.get(fieldName).getFormula() != null
