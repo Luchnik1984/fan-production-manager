@@ -796,6 +796,12 @@ public class FieldEditDialog {
             focusField(keyField, mainTab);
             return null;
         }
+        String keyProblem = validateKeyMessage(key);
+        if (keyProblem != null) {
+            alert(keyProblem);
+            focusField(keyField, mainTab);
+            return null;
+        }
         if (isKeyDuplicate.test(key)) {
             alert("Поле с ключом '" + key + "' уже существует");
             focusField(keyField, mainTab);
@@ -967,6 +973,20 @@ public class FieldEditDialog {
         scroll.setFitToWidth(true);
         scroll.setStyle("-fx-background-color: transparent;");
         return scroll;
+    }
+
+    /** US10.9: полная проверка ключа — одна для подсветки и для кнопки «ОК». */
+    private String validateKeyMessage(String key) {
+        if (!key.matches("[a-z][A-Za-z0-9_]*")) {
+            return "Ключ: латиница, начинается со строчной буквы, без пробелов (пример: fanSize)";
+        }
+        if (java.util.Set.of("name", "code", "fullMarking", "__manualComputed", "dynamicFields", "id", "cardType").contains(key)) {
+            return "Ключ \"" + key + "\" — системный, выберите другое имя";
+        }
+        if (isKeyDuplicate.test(key)) {
+            return "Поле с ключом \"" + key + "\" уже есть в шаблоне";
+        }
+        return null;
     }
 
     private void updateKeyError() {
