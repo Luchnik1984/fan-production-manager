@@ -116,6 +116,12 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
                 continue;
             }
 
+            if (!key.matches("[a-z][A-Za-z0-9_]*")) {
+                errors.add("Поле " + key + ": недопустимый ключ (латиница, со строчной буквы, без пробелов)");
+            }
+            if (Set.of("name", "code", "fullMarking", "__manualComputed", "dynamicFields", "id", "cardType").contains(key)) {
+                errors.add("Поле " + key + ": ключ занят системным полем");
+            }
             if (!keys.add(key)) {
                 errors.add("Дублирующийся key поля: '" + key + "'");
             }

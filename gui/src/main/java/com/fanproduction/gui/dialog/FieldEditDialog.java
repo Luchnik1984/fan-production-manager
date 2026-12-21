@@ -100,6 +100,9 @@ public class FieldEditDialog {
 
     // --- Основные поля ---
     private final TextField keyField = new TextField();
+    private final Label keyErrorLabel = new Label();
+    private boolean autoKeySetting = false;
+    private String lastAutoKey = null;
     private final TextField labelField = new TextField();
     private final ComboBox<FieldType> typeCombo = new ComboBox<>();
     private final CheckBox requiredCheck = new CheckBox("Обязательное поле");
@@ -242,6 +245,27 @@ public class FieldEditDialog {
         int row = 0;
 
         keyField.setPromptText("series, ductSize, motorWheelId...");
+
+        // US10.9: проверка ключа на лету и автогенерация из наименования
+        keyField.textProperty().addListener((obs, old, val) -> {
+            if (!autoKeySetting) { lastAutoKey = null; }
+            updateKeyError();
+        });
+        labelField.textProperty().addListener((obs, old, val) -> {
+            if (!isNew) { return; }
+            String current = keyField.getText() == null ? "" : keyField.getText();
+            if (current.isEmpty() || current.equals(lastAutoKey)) {
+                String generated = generateKey(val);
+                if (!generated.isEmpty() && isKeyDuplicate.test(generated)) {
+                    String base = generated; int n = 2;
+                    while (isKeyDuplicate.test(generated)) { generated = base + "_" + n++; }
+                }
+                autoKeySetting = true;
+                try { keyField.setText(generated); } finally { autoKeySetting = false; }
+                lastAutoKey = generated;
+                updateKeyError();
+            }
+        });
         labelField.setPromptText("Серия, Типоразмер, Мотор-колесо...");
         defaultValueField.setPromptText("Необязательно");
         hintField.setPromptText("Подсказка под полем");
@@ -261,6 +285,8 @@ public class FieldEditDialog {
 
         grid.add(new Label("Ключ поля:*"), 0, row);
         grid.add(keyField, 1, row++);
+        keyErrorLabel.setStyle("-fx-text-fill: #c62828; -fx-font-size: 11px;");
+        grid.add(keyErrorLabel, 1, row++);
         grid.add(new Label("Наименование:*"), 0, row);
         grid.add(labelField, 1, row++);
         grid.add(new Label("Тип:*"), 0, row);
@@ -715,6 +741,7 @@ public class FieldEditDialog {
 
     private void fromField(FieldDefinitionDto f) {
         keyField.setText(f.getKey());
+        updateKeyError();
         labelField.setText(f.getLabel());
         typeCombo.setValue(f.getType() != null ? f.getType() : FieldType.TEXT);
         requiredCheck.setSelected(f.isRequired());
@@ -940,5 +967,39 @@ public class FieldEditDialog {
         scroll.setFitToWidth(true);
         scroll.setStyle("-fx-background-color: transparent;");
         return scroll;
+    }
+
+    private void updateKeyError() {
+        String key = keyField.getText() == null ? "" : keyField.getText().trim();
+        String error = null;
+        if (!key.isEmpty()) {
+            if (!key.matches("[a-z][A-Za-z0-9_]*")) {
+                error = "Ключ: латиница, начинается со строчной буквы, без пробелов (пример: fanSize)";
+            } else if (java.util.Set.of("name", "code", "fullMarking", "__manualComputed", "dynamicFields", "id", "cardType").contains(key)) {
+                error = "Ключ \"" + key + "\" — системный, выберите другое имя";
+            } else if (isKeyDuplicate.test(key)) {
+                error = "Поле с ключом \"" + key + "\" уже есть в шаблоне";
+            }
+        }
+        keyErrorLabel.setText(error == null ? "" : error);
+        keyField.setStyle(error == null ? "" : "-fx-border-color: #c62828;");
+    }
+
+    private static String generateKey(String label) {
+        if (label == null) return "";
+        String s = label.toLowerCase();
+        String[][] map = {
+            {"а","a"},{"б","b"},{"в","v"},{"г","g"},{"д","d"},{"е","e"},{"ё","e"},{"ж","zh"},{"з","z"},{"и","i"},
+            {"й","y"},{"к","k"},{"л","l"},{"м","m"},{"н","n"},{"о","o"},{"п","p"},{"р","r"},{"с","s"},{"т","t"},
+            {"у","u"},{"ф","f"},{"х","kh"},{"ц","ts"},{"ч","ch"},{"ш","sh"},{"щ","shch"},{"ъ",""},{"ы","y"},
+            {"ь",""},{"э","e"},{"ю","yu"},{"я","ya"}
+        };
+        for (String[] p : map) s = s.replace(p[0], p[1]);
+        s = s.replaceAll("[^a-z0-9]+", " ").trim().replaceAll(" ", "_");
+        if (s.isEmpty()) return "";
+        if (!Character.isLetter(s.charAt(0)) || Character.isUpperCase(s.charAt(0))) s = "f_" + s;
+        s = s.replaceAll("_+", "_").replaceAll("_$", "");
+        String base = s; int n = 2;
+        return s;
     }
 }
