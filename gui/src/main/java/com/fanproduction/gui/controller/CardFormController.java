@@ -1512,6 +1512,7 @@ public class CardFormController {
      * (например, имя компонента ступицы для радиального колеса)
      */
     private void loadAdditionalData() {
+        if (existingCard == null) return;
         // US10.9: сохранённые данные мотор-колеса (mw*) и id — в карту подстановки,
         // чтобы «Восстановить маркировку» считала коды по реальным данным
         if (existingCard.getFields() != null) {
@@ -1525,7 +1526,6 @@ public class CardFormController {
                 selectedReferenceIds.put("motorWheel", number.longValue());
             }
         }
-        if (existingCard == null) return;
 
         String cardType = existingCard.getCardType();
         Map<String, Object> fields = existingCard.getFields();
