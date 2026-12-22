@@ -74,6 +74,7 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
 
         Set<String> fieldKeys = validateFields(fields, errors);
         validateMarkingRule(rule, fieldKeys, errors);
+        validateFormulaCycles(fields, errors);
 
         if (!errors.isEmpty()) {
             log.warn("Найдено {} ошибок валидации шаблона (versionId={})",
@@ -294,5 +295,47 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
                 // value / values не требуются
             }
         }
+    }
+
+    /** US10.9: циклические зависимости формул (включая косвенные A → B → A). */
+    private void validateFormulaCycles(List<FieldDefinition> fields, List<String> errors) {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        for (FieldDefinition f : fields) if (f.key() != null) keys.add(f.key());
+        java.util.Map<String, java.util.Set<String>> deps = new java.util.HashMap<>();
+        for (FieldDefinition f : fields) {
+            java.util.Set<String> d = new java.util.HashSet<>();
+            String formula = f.formula();
+            if (formula != null && !formula.isBlank()) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("FIELD\\('([^']+)'\\)").matcher(formula);
+                while (m.find()) if (keys.contains(m.group(1))) d.add(m.group(1));
+                java.util.regex.Matcher b = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_'])([a-zA-Z_][a-zA-Z0-9_]*)(?!\\s*\\()").matcher(formula);
+                while (b.find()) if (keys.contains(b.group(1))) d.add(b.group(1));
+            }
+            if (f.key() != null) deps.put(f.key(), d);
+        }
+        java.util.Map<String, Integer> state = new java.util.HashMap<>();
+        for (String k : keys) dfsCycle(k, deps, state, new java.util.ArrayDeque<>(), errors);
+    }
+
+    private void dfsCycle(String key, java.util.Map<String, java.util.Set<String>> deps,
+                          java.util.Map<String, Integer> state, java.util.Deque<String> path, List<String> errors) {
+        Integer st = state.get(key);
+        if (st != null && st == 2) return;
+        if (st != null && st == 1) {
+            StringBuilder sb = new StringBuilder("Циклическая зависимость формул: ");
+            boolean started = false;
+            for (String p : path) {
+                if (p.equals(key)) started = true;
+                if (started) sb.append(p).append(" → ");
+            }
+            sb.append(key);
+            errors.add(sb.toString());
+            return;
+        }
+        state.put(key, 1);
+        path.addLast(key);
+        for (String d : deps.getOrDefault(key, java.util.Set.of())) dfsCycle(d, deps, state, path, errors);
+        path.removeLast();
+        state.put(key, 2);
     }
 }

@@ -94,6 +94,7 @@ public class FieldEditDialog {
 
     private final Dialog<ButtonType> dialog;
     private final boolean isNew;
+    private final String currentFieldKey;
     private final int displayOrder;
     private final Predicate<String> isKeyDuplicate;
     private final List<FieldDefinitionDto> templateFields;
@@ -166,6 +167,7 @@ public class FieldEditDialog {
                            Predicate<String> isKeyDuplicate,
                            List<FieldDefinitionDto> templateFields) {
         this.isNew = (existing == null);
+        this.currentFieldKey = existing != null ? existing.getKey() : null;
         this.displayOrder = existing != null && existing.getDisplayOrder() != null
                 ? existing.getDisplayOrder() : defaultDisplayOrder;
         this.isKeyDuplicate = isKeyDuplicate != null ? isKeyDuplicate : key -> false;
@@ -542,7 +544,7 @@ public class FieldEditDialog {
 
         Button constructorButton = new Button("🧩 Конструктор формулы…");
         constructorButton.setOnAction(e -> new com.fanproduction.gui.dialog.FormulaConstructorDialog(
-                dialog.getOwner(), formulaArea.getText(), templateFields).showAndWait()
+                dialog.getOwner(), formulaArea.getText(), templateFields, currentFieldKey, null).showAndWait()
                 .ifPresent(formulaArea::setText));
         HBox formulaBox = new HBox(5, formulaArea, helpButton, constructorButton);
         HBox.setHgrow(formulaArea, Priority.ALWAYS);

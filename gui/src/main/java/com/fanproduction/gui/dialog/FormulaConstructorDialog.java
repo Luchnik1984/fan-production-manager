@@ -62,8 +62,13 @@ public class FormulaConstructorDialog {
     private final TreeItem<Node> root = new TreeItem<>(new Node("Все поля", null));
     private final TextField searchField = new TextField();
     private final Map<String, Object> sampleValues = new HashMap<>();
+    private final String excludedKey;
+    private final String templateName;
 
-    public FormulaConstructorDialog(Window owner, String formula, List<FieldDefinitionDto> templateFields) {
+    public FormulaConstructorDialog(Window owner, String formula, List<FieldDefinitionDto> templateFields,
+                                 String excludedKey, String templateName) {
+        this.excludedKey = excludedKey;
+        this.templateName = templateName;
         this.fields = templateFields != null ? templateFields : List.of();
         this.dialog = new Dialog<>();
         dialog.initOwner(owner);
@@ -187,6 +192,7 @@ public class FormulaConstructorDialog {
         List<TreeItem<Node>> computedItems = new ArrayList<>();
         for (FieldDefinitionDto fd : fields) {
             if (fd == null || fd.getKey() == null) continue;
+            if (excludedKey != null && excludedKey.equals(fd.getKey())) continue;
             if ("COMPUTED".equals(String.valueOf(fd.getType()))) {
                 computedItems.add(leaf(fd.getLabel() + "   [" + fd.getKey() + "]", fd.getKey(), f));
             } else {
@@ -235,17 +241,25 @@ public class FormulaConstructorDialog {
 
     private void buildSampleValues() {
         for (FieldDefinitionDto fd : fields) {
-            if (fd != null && fd.getKey() != null && fd.getDefaultValue() != null
-                    && !fd.getDefaultValue().isEmpty()) {
+            if (fd == null || fd.getKey() == null) continue;
+            if (fd.getDefaultValue() != null && !fd.getDefaultValue().isEmpty()) {
                 sampleValues.put(fd.getKey(), fd.getDefaultValue());
+            }
+        }
+        for (FieldDefinitionDto fd : fields) {
+            if (fd == null || fd.getKey() == null || excludedKey != null && excludedKey.equals(fd.getKey())) continue;
+            if (!sampleValues.containsKey(fd.getKey())) {
+                sampleValues.put(fd.getKey(), "«" + (fd.getLabel() == null ? fd.getKey() : fd.getLabel()) + "»");
             }
         }
         Object fanType = sampleValues.get("fanType");
         Object series = sampleValues.get("series");
-        if (fanType != null) sampleValues.put("sys.typeCode", fanType);
-        if (series != null) sampleValues.put("sys.seriesName", series);
+        sampleValues.put("sys.typeCode", fanType != null ? fanType : "«Обозначение типа продукции»");
+        sampleValues.put("sys.seriesName", series != null ? series : "«Серия»");
+        sampleValues.put("sys.templateName", templateName != null && !templateName.isBlank() ? templateName : "«Имя шаблона»");
+        sampleValues.putIfAbsent("sys.typeName", "«Наименование типа продукции»");
+        sampleValues.putIfAbsent("sys.speciesName", "«Вид продукции»");
     }
-
     private void updatePreview() {
         String formula = formulaArea.getText() == null ? "" : formulaArea.getText().trim();
         if (formula.isEmpty()) {
