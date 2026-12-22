@@ -535,12 +535,57 @@ public class FieldEditDialog {
         formulaArea.setPrefRowCount(4);
         formulaArea.setWrapText(true);
 
-        Button helpButton = new Button("📖");
-        helpButton.setTooltip(new Tooltip("Справочник по DSL"));
+        Button helpButton = new Button("📖 Как написать формулу?");
+        helpButton.setTooltip(new Tooltip("Как написать формулу?"));
         helpButton.setOnAction(e -> new DslReferenceDialog(
                 dialog.getOwner(), formulaArea).show());
 
-        HBox formulaBox = new HBox(5, formulaArea, helpButton);
+        // US10.9: конструктор формулы для администратора — поля и функции вставляются кнопками
+        javafx.scene.control.ComboBox<com.fanproduction.gui.util.FieldKeyOption> insertFieldCombo = new javafx.scene.control.ComboBox<>();
+        insertFieldCombo.setItems(javafx.collections.FXCollections.observableArrayList(
+                com.fanproduction.gui.util.FieldKeysCatalog.options(templateFields)));
+        insertFieldCombo.setPromptText("Вставить поле…");
+        insertFieldCombo.setPrefWidth(280);
+        insertFieldCombo.setConverter(new javafx.util.StringConverter<>() {
+            @Override public String toString(com.fanproduction.gui.util.FieldKeyOption o) { return o == null ? "" : o.displayText(); }
+            @Override public com.fanproduction.gui.util.FieldKeyOption fromString(String s) { return null; }
+        });
+        insertFieldCombo.setOnAction(e -> {
+            com.fanproduction.gui.util.FieldKeyOption o = insertFieldCombo.getValue();
+            if (o != null) {
+                formulaArea.insertText(formulaArea.getCaretPosition(), "FIELD('" + o.key() + "')");
+                insertFieldCombo.setValue(null);
+            }
+        });
+        javafx.scene.control.ComboBox<String> insertFuncCombo = new javafx.scene.control.ComboBox<>();
+        String[][] funcs = {
+            {"& — склеить строки", " & "}, {"+ — сложить", " + "}, {"- — вычесть", " - "},
+            {"* — умножить", " * "}, {"/ — разделить", " / "}, {"= — равно", " = "}, {"<> — не равно", " <> "},
+            {"CONCAT(…) — склеить строки", "CONCAT()"}, {"FLOOR(…) — округлить вниз", "FLOOR()"},
+            {"DIVIDE(…, …) — деление", "DIVIDE(, )"}, {"PAD(…) — дополнить", "PAD()"},
+            {"MAP(…, {…}) — подстановка", "MAP(, {})"}
+        };
+        for (String[] f : funcs) insertFuncCombo.getItems().add(f[0]);
+        insertFuncCombo.setPromptText("Вставить функцию…");
+        insertFuncCombo.setPrefWidth(230);
+        insertFuncCombo.setOnAction(e -> {
+            String v = insertFuncCombo.getValue();
+            if (v != null) {
+                for (String[] f : funcs) if (f[0].equals(v)) { formulaArea.insertText(formulaArea.getCaretPosition(), f[1]); break; }
+                insertFuncCombo.setValue(null);
+            }
+        });
+        javafx.scene.layout.HBox tools = new javafx.scene.layout.HBox(5,
+                new Label("Вставить:"), insertFieldCombo, insertFuncCombo);
+        for (String op : new String[]{"&", "+", "-", "*", "/", "=", "<>", "?", "(", ")"}) {
+            Button opButton = new Button(op);
+            opButton.setOnAction(e -> formulaArea.insertText(formulaArea.getCaretPosition(), " " + op + " "));
+            tools.getChildren().add(opButton);
+        }
+        tools.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        javafx.scene.layout.VBox formulaColumn = new javafx.scene.layout.VBox(5, formulaArea, tools);
+        javafx.scene.layout.HBox.setHgrow(formulaColumn, Priority.ALWAYS);
+        HBox formulaBox = new HBox(5, formulaColumn, helpButton);
         HBox.setHgrow(formulaArea, Priority.ALWAYS);
         formulaArea.setMaxWidth(Double.MAX_VALUE);
 
