@@ -464,16 +464,6 @@ public class CardFormController {
             row++;
         }
 
-        // Для FAN: серия предзаполняется из шаблона и не редактируется
-        if (isFan && fanFormMetadata != null && fanFormMetadata.getSeriesName() != null
-                && !fanFormMetadata.getSeriesName().isEmpty()) {
-            Node seriesControl = fieldControls.get("series");
-            if (seriesControl instanceof TextField seriesField) {
-                seriesField.setText(fanFormMetadata.getSeriesName());
-                seriesField.setEditable(false);
-                seriesField.setStyle("-fx-background-color: #F0F0F0; -fx-text-fill: #333;");
-            }
-        }
         // Инициализируем visibilityManager и регистрируем все поля с условиями
         initVisibilityManager(fields);
 
