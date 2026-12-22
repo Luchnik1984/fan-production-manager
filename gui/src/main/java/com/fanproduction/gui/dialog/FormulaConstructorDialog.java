@@ -70,6 +70,7 @@ public class FormulaConstructorDialog {
         dialog.setTitle("Конструктор формулы");
         dialog.setResizable(true);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        dialog.setResultConverter(bt -> bt == ButtonType.OK ? formulaArea.getText() : null);
 
         formulaArea.setText(formula == null ? "" : formula);
         formulaArea.setPrefRowCount(6);
