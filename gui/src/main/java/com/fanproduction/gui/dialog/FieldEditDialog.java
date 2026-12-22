@@ -550,7 +550,9 @@ public class FieldEditDialog {
         HBox.setHgrow(formulaArea, Priority.ALWAYS);
         formulaArea.setMaxWidth(Double.MAX_VALUE);
 
-        grid.add(new Label("formula:*"), 0, 0);
+        javafx.scene.control.Tooltip formulaTip = new javafx.scene.control.Tooltip("Значение этого поля в карточке. Итоговая маркировка собирается в «Правиле полной маркировки».");
+        Tooltip.install(formulaArea, formulaTip);
+        grid.add(new Label("Формула поля:*"), 0, 0);
         grid.add(formulaBox, 1, 0);
 
         Label hint = new Label(
