@@ -539,7 +539,8 @@ public class FieldEditDialog {
 
         Button helpButton = new Button("📖");
         helpButton.setTooltip(new Tooltip("Справочник по DSL"));
-        helpButton.setOnAction(e -> showFormulaReference());
+        helpButton.setOnAction(e -> new DslReferenceDialog(
+                dialog.getOwner(), formulaArea).show());
 
         Button constructorButton = new Button("🧩 Конструктор формулы…");
         constructorButton.setOnAction(e -> new com.fanproduction.gui.dialog.FormulaConstructorDialog(
