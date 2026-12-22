@@ -538,6 +538,23 @@ public class CardFormController {
         });
     }
 
+    /** US10.9: системные значения sys.* для формул вычисляемых полей. */
+    private Map<String, Object> withSysValues(Map<String, Object> values) {
+        Map<String, Object> result = new java.util.HashMap<>(values);
+        if (fanFormMetadata != null) {
+            putIfNotNull(result, "sys.typeCode", fanFormMetadata.getTypeDesignation());
+            putIfNotNull(result, "sys.typeName", fanFormMetadata.getTypeName());
+            putIfNotNull(result, "sys.seriesName", fanFormMetadata.getSeriesName());
+            putIfNotNull(result, "sys.speciesName", fanFormMetadata.getSpeciesName());
+            putIfNotNull(result, "sys.templateName", fanFormMetadata.getTemplateName());
+        }
+        return result;
+    }
+
+    private static void putIfNotNull(Map<String, Object> map, String key, Object value) {
+        if (value != null) map.put(key, value);
+    }
+
     private void setupComputedFields(List<FieldMetadataDto> fields) {
         computedEngine = new com.fanproduction.gui.service.ComputedFieldEngine(
                 new java.util.ArrayList<>(fields));
@@ -694,7 +711,7 @@ public class CardFormController {
         new Thread(() -> {
             Map<String, String> results = computedEngine.compute(values, (formula, vals) -> {
                 try {
-                    return com.fanproduction.gui.client.FormulaPreviewClient.preview(formula, vals);
+                    return com.fanproduction.gui.client.FormulaPreviewClient.preview(formula, withSysValues(vals));
                 } catch (Exception e) {
                     return null;
                 }
