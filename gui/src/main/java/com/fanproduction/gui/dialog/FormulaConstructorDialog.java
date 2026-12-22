@@ -149,18 +149,33 @@ public class FormulaConstructorDialog {
         FlowPane ops = new FlowPane(5, 5);
         ops.setAlignment(Pos.CENTER_LEFT);
         ops.getChildren().addAll(functions, recipes, reference);
-        for (String op : new String[]{"&", "+", "-", "*", "/", "=", "<>", "?", ":", "(", ")"}) {
+        ops.setMinWidth(Region.USE_PREF_SIZE);
+        java.util.Map<String, String> opHints = new java.util.LinkedHashMap<>();
+        opHints.put("&", "Склеивает строки: \"FC\" & FIELD('mwSize') → FC280");
+        opHints.put("+", "Сложение чисел");
+        opHints.put("-", "Вычитание чисел");
+        opHints.put("*", "Умножение чисел");
+        opHints.put("/", "Деление чисел");
+        opHints.put("=", "Равно: сравнение двух значений");
+        opHints.put("<>", "Не равно: сравнение двух значений");
+        opHints.put("?", "«Если»: условие ? значение_да : значение_нет");
+        opHints.put(":", "«Иначе»: вторая часть условного оператора ?:");
+        opHints.put("(", "Открыть скобку");
+        opHints.put(")", "Закрыть скобку");
+        FlowPane opRow = new FlowPane(5, 5);
+        opRow.setAlignment(Pos.CENTER_LEFT);
+        opRow.setMinWidth(Region.USE_PREF_SIZE);
+        for (String op : opHints.keySet()) {
             Button b = new Button(op);
             b.setMinWidth(Region.USE_PREF_SIZE);
-            b.setTooltip(new javafx.scene.control.Tooltip("Оператор " + op + " — вставить в формулу"));
+            b.setTooltip(new javafx.scene.control.Tooltip(opHints.get(op)));
             b.setOnAction(e -> insertText(" " + op + " "));
-            ops.getChildren().add(b);
+            opRow.getChildren().add(b);
         }
-        ops.setMinWidth(Region.USE_PREF_SIZE);
 
         VBox right = new VBox(6,
                 new Label("Формула (как в Excel, значение поля — FIELD('ключ')):"),
-                formulaArea, ops,
+                formulaArea, ops, opRow,
                 new Label("Результат на значениях по умолчанию:"), resultLabel, errorLabel);
         VBox.setVgrow(formulaArea, Priority.ALWAYS);
 
@@ -171,12 +186,34 @@ public class FormulaConstructorDialog {
         dialog.getDialogPane().setMinWidth(Region.USE_PREF_SIZE);
         dialog.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
         dialog.setOnShown(e -> dialog.getDialogPane().getScene().getWindow().sizeToScene());
+        javafx.scene.Node okButton = dialog.getDialogPane().lookupButton(ButtonType.OK);
+        okButton.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+            String problem = validateFormula(formulaArea.getText(), fields, excludedKey);
+            if (problem == null) {
+                String err = errorLabel.getText();
+                if (err != null && !err.isBlank()) problem = err.trim();
+            }
+            if (problem != null) {
+                ev.consume();
+                javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
+                alert.initOwner(dialog.getOwner());
+                alert.setTitle("Ошибка формулы");
+                alert.setHeaderText(null);
+                alert.setContentText(problem);
+                alert.showAndWait();
+            }
+        });
 
         formulaArea.textProperty().addListener((o, a, b) -> {
             debounce.setOnFinished(ev -> updatePreview());
             debounce.playFromStart();
         });
         updatePreview();
+    }
+
+    private void setOkEnabled(boolean enabled) {
+        javafx.scene.Node ok = dialog.getDialogPane().lookupButton(ButtonType.OK);
+        if (ok != null) ok.setDisable(false);
     }
 
     private void insertField(String key) {
@@ -264,6 +301,28 @@ public class FormulaConstructorDialog {
         sampleValues.putIfAbsent("sys.typeName", "«Наименование типа продукции»");
         sampleValues.putIfAbsent("sys.speciesName", "«Вид продукции»");
     }
+    public static String validateFormula(String formula, List<FieldDefinitionDto> fields, String excludedKey) {
+        if (formula == null || formula.isBlank()) return null;
+        if (excludedKey != null && formula.replaceAll("\\s+", "").contains("FIELD('" + excludedKey + "')")) {
+            return "Поле не может ссылаться на само себя (FIELD('" + excludedKey + "'))";
+        }
+        java.util.Set<String> known = new java.util.HashSet<>();
+        if (fields != null) for (FieldDefinitionDto fd : fields) if (fd != null && fd.getKey() != null) known.add(fd.getKey());
+        for (String[] s : SYS) known.add(s[0]);
+        java.util.regex.Matcher fm = java.util.regex.Pattern.compile("FIELD\\(\\s*'([^']*)'\\s*\\)").matcher(formula);
+        while (fm.find()) if (!known.contains(fm.group(1))) return "Неизвестный ключ: " + fm.group(1) + " — выберите поле из дерева слева";
+        String noStrings = formula.replaceAll("'[^']*'", "''").replaceAll("\"[^\"]*\"", "\"\"");
+        java.util.regex.Matcher id = java.util.regex.Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*").matcher(noStrings);
+        while (id.find()) {
+            String word = id.group();
+            int p = id.end();
+            while (p < noStrings.length() && Character.isWhitespace(noStrings.charAt(p))) p++;
+            boolean fn = p < noStrings.length() && noStrings.charAt(p) == '(';
+            if (fn || word.equals("true") || word.equals("false")) continue;
+            if (!known.contains(word)) return "Неизвестный ключ: " + word + " — выберите поле из дерева слева";
+        }
+        return null;
+    }
     private void updatePreview() {
         String formula = formulaArea.getText() == null ? "" : formulaArea.getText().trim();
         if (formula.isEmpty()) {
@@ -276,22 +335,26 @@ public class FormulaConstructorDialog {
                 .contains("FIELD('" + excludedKey + "')")) {
             resultLabel.setText(" ");
             errorLabel.setText("Поле не может ссылаться на само себя (FIELD('" + excludedKey + "'))");
+            setOkEnabled(false);
             return;
         }
         String unknown = findUnknownKey(formula);
         if (unknown != null) {
             resultLabel.setText(" ");
             errorLabel.setText("Неизвестный ключ: " + unknown + " — выберите поле из дерева слева");
+            setOkEnabled(false);
             return;
         }
         try {
             String result = FormulaPreviewClient.preview(formula, sampleValues);
+            setOkEnabled(true);
             resultLabel.setText(result == null || result.isEmpty() ? "(пусто)" : result);
             errorLabel.setText(" ");
         } catch (Exception ex) {
             resultLabel.setText(" ");
             String msg = ex.getMessage();
             errorLabel.setText("Ошибка: " + (msg == null ? ex.getClass().getSimpleName() : msg));
+            setOkEnabled(false);
         }
     }
 

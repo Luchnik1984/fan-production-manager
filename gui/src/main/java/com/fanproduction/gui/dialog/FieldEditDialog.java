@@ -832,6 +832,14 @@ public class FieldEditDialog {
                 return null;
             }
         }
+        if (type == FieldType.COMPUTED) {
+            String formulaProblem = FormulaConstructorDialog.validateFormula(formulaArea.getText(), templateFields, currentFieldKey);
+            if (formulaProblem != null) {
+                alert(formulaProblem);
+                focusField(formulaArea, advancedTab);
+                return null;
+            }
+        }
         if (type == FieldType.COMPUTED && formulaArea.getText().trim().isEmpty()) {
             alert("Для COMPUTED необходимо указать formula " +
                     "(вкладка «Дополнительно» → «Параметры типа» → formula)");
