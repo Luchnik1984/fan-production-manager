@@ -267,6 +267,19 @@ public class FormulaConstructorDialog {
             errorLabel.setText(" ");
             return;
         }
+        // US10.9: ссылка поля на самого себя запрещена
+        if (excludedKey != null && formula.replaceAll("\\s+", "")
+                .contains("FIELD('" + excludedKey + "')")) {
+            resultLabel.setText(" ");
+            errorLabel.setText("Поле не может ссылаться на само себя (FIELD('" + excludedKey + "'))");
+            return;
+        }
+        String unknown = findUnknownKey(formula);
+        if (unknown != null) {
+            resultLabel.setText(" ");
+            errorLabel.setText("Неизвестный ключ: " + unknown + " — выберите поле из дерева слева");
+            return;
+        }
         try {
             String result = FormulaPreviewClient.preview(formula, sampleValues);
             resultLabel.setText(result == null || result.isEmpty() ? "(пусто)" : result);
@@ -278,6 +291,35 @@ public class FormulaConstructorDialog {
         }
     }
 
+    private java.util.Set<String> knownKeys() {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        for (FieldDefinitionDto fd : fields) if (fd != null && fd.getKey() != null) keys.add(fd.getKey());
+        for (String[] s : SYS) keys.add(s[0]);
+        return keys;
+    }
+
+    /** Возвращает первый неизвестный ключ формулы или null. */
+    private String findUnknownKey(String formula) {
+        java.util.Set<String> known = knownKeys();
+        // FIELD('ключ') — проверяем аргумент
+        java.util.regex.Matcher fm = java.util.regex.Pattern.compile("FIELD\\(\\s*'([^']*)'\\s*\\)").matcher(formula);
+        while (fm.find()) {
+            String k = fm.group(1);
+            if (!known.contains(k)) return k;
+        }
+        // строковые литералы убираем, чтобы не проверять текст в кавычках
+        String noStrings = formula.replaceAll("'[^']*'", "''").replaceAll("\"[^\"]*\"", "\"\"");
+        java.util.regex.Matcher id = java.util.regex.Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*").matcher(noStrings);
+        while (id.find()) {
+            String word = id.group();
+            int p = id.end();
+            while (p < noStrings.length() && Character.isWhitespace(noStrings.charAt(p))) p++;
+            boolean isFunction = p < noStrings.length() && noStrings.charAt(p) == '(';
+            if (isFunction || word.equals("true") || word.equals("false")) continue;
+            if (!known.contains(word)) return word;
+        }
+        return null;
+    }
     public java.util.Optional<String> showAndWait() {
         return dialog.showAndWait();
     }
