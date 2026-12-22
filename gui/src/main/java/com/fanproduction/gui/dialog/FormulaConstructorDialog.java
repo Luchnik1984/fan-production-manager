@@ -127,7 +127,10 @@ public class FormulaConstructorDialog {
         }
         Button check = new Button("Проверить");
         check.setOnAction(e -> updatePreview());
+        functions.setTooltip(new javafx.scene.control.Tooltip("Вставить функцию: CONCAT, FLOOR, DIVIDE, PAD, MAP"));
+        recipes.setTooltip(new javafx.scene.control.Tooltip("Готовые примеры формул"));
         Button reference = new Button("📖 Справочник");
+        reference.setTooltip(new javafx.scene.control.Tooltip("Как писать формулы: поля, операторы, функции, sys.*"));
         reference.setOnAction(e -> {
             TextArea ref = new TextArea(FormulaFunctionCatalog.reference());
             ref.setEditable(false);
@@ -145,10 +148,11 @@ public class FormulaConstructorDialog {
         });
         FlowPane ops = new FlowPane(5, 5);
         ops.setAlignment(Pos.CENTER_LEFT);
-        ops.getChildren().addAll(functions, recipes, check, reference);
+        ops.getChildren().addAll(functions, recipes, reference);
         for (String op : new String[]{"&", "+", "-", "*", "/", "=", "<>", "?", ":", "(", ")"}) {
             Button b = new Button(op);
             b.setMinWidth(Region.USE_PREF_SIZE);
+            b.setTooltip(new javafx.scene.control.Tooltip("Оператор " + op + " — вставить в формулу"));
             b.setOnAction(e -> insertText(" " + op + " "));
             ops.getChildren().add(b);
         }

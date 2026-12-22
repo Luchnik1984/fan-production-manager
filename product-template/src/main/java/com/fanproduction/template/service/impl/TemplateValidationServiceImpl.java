@@ -75,6 +75,7 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
         Set<String> fieldKeys = validateFields(fields, errors);
         validateMarkingRule(rule, fieldKeys, errors);
         validateFormulaCycles(fields, errors);
+        validateFormulaKeys(fields, errors);
 
         if (!errors.isEmpty()) {
             log.warn("Найдено {} ошибок валидации шаблона (versionId={})",
@@ -337,5 +338,39 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
         for (String d : deps.getOrDefault(key, java.util.Set.of())) dfsCycle(d, deps, state, path, errors);
         path.removeLast();
         state.put(key, 2);
+    }
+
+    /** US10.9: неизвестные ключи в формулах (FIELD('x') и голые идентификаторы). */
+    private void validateFormulaKeys(List<FieldDefinition> fields, List<String> errors) {
+        java.util.Set<String> known = new java.util.HashSet<>();
+        for (FieldDefinition f : fields) if (f.key() != null) known.add(f.key());
+        known.addAll(java.util.List.of("sys.typeCode", "sys.typeName", "sys.seriesName", "sys.speciesName", "sys.templateName"));
+        java.util.Set<String> reported = new java.util.HashSet<>();
+        for (FieldDefinition f : fields) {
+            String formula = f.formula();
+            if (formula == null || formula.isBlank()) continue;
+            if (!formula.matches("(?s).*\\bFIELD\\s*\\(.*")) {
+                // всё равно проверяем ниже
+            }
+            java.util.regex.Matcher fm = java.util.regex.Pattern.compile("FIELD\\(\\s*'([^']*)'\\s*\\)").matcher(formula);
+            while (fm.find()) {
+                String k = fm.group(1);
+                if (!known.contains(k) && reported.add(f.key() + " " + k)) {
+                    errors.add("Поле " + f.key() + ": неизвестный ключ '" + k + "' в формуле");
+                }
+            }
+            String noStrings = formula.replaceAll("'[^']*'", "''").replaceAll("\"[^\"]*\"", "\"\"");
+            java.util.regex.Matcher id = java.util.regex.Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*").matcher(noStrings);
+            while (id.find()) {
+                String word = id.group();
+                int p = id.end();
+                while (p < noStrings.length() && Character.isWhitespace(noStrings.charAt(p))) p++;
+                boolean fn = p < noStrings.length() && noStrings.charAt(p) == '(';
+                if (fn || word.equals("true") || word.equals("false")) continue;
+                if (!known.contains(word) && reported.add(f.key() + " " + word)) {
+                    errors.add("Поле " + f.key() + ": неизвестный ключ '" + word + "' в формуле");
+                }
+            }
+        }
     }
 }
