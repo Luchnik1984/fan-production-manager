@@ -539,8 +539,7 @@ public class FieldEditDialog {
 
         Button helpButton = new Button("📖");
         helpButton.setTooltip(new Tooltip("Справочник по DSL"));
-        helpButton.setOnAction(e -> new DslReferenceDialog(
-                dialog.getOwner(), formulaArea).show());
+        helpButton.setOnAction(e -> showFormulaReference());
 
         Button constructorButton = new Button("🧩 Конструктор формулы…");
         constructorButton.setOnAction(e -> new com.fanproduction.gui.dialog.FormulaConstructorDialog(
@@ -1029,5 +1028,22 @@ public class FieldEditDialog {
         s = s.replaceAll("_+", "_").replaceAll("_$", "");
         String base = s; int n = 2;
         return s;
+    }
+    /** US10.9: понятная справка для новичка (тот же текст, что в конструкторе формулы). */
+    private void showFormulaReference() {
+        javafx.scene.control.TextArea ref = new javafx.scene.control.TextArea(
+                com.fanproduction.gui.util.FormulaFunctionCatalog.reference());
+        ref.setEditable(false);
+        ref.setWrapText(true);
+        ref.setPrefColumnCount(78);
+        ref.setPrefRowCount(32);
+        javafx.scene.control.Dialog<Void> rd = new javafx.scene.control.Dialog<>();
+        rd.initOwner(dialog.getOwner());
+        rd.setTitle("Справочник по формулам");
+        rd.getDialogPane().setContent(ref);
+        rd.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CLOSE);
+        rd.getDialogPane().setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        rd.setOnShown(ev -> rd.getDialogPane().getScene().getWindow().sizeToScene());
+        rd.showAndWait();
     }
 }
