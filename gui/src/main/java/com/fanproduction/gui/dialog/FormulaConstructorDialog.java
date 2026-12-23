@@ -131,21 +131,7 @@ public class FormulaConstructorDialog {
         recipes.setTooltip(new javafx.scene.control.Tooltip("Готовые примеры формул"));
         Button reference = new Button("📖 Справочник");
         reference.setTooltip(new javafx.scene.control.Tooltip("Как писать формулы: поля, операторы, функции, sys.*"));
-        reference.setOnAction(e -> {
-            TextArea ref = new TextArea(FormulaFunctionCatalog.reference());
-            ref.setEditable(false);
-            ref.setWrapText(true);
-            ref.setPrefColumnCount(78);
-            ref.setPrefRowCount(32);
-            Dialog<Void> rd = new Dialog<>();
-            rd.initOwner(dialog.getOwner());
-            rd.setTitle("Справочник по формулам");
-            rd.getDialogPane().setContent(ref);
-            rd.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-            rd.getDialogPane().setMinWidth(Region.USE_PREF_SIZE);
-            rd.setOnShown(ev -> rd.getDialogPane().getScene().getWindow().sizeToScene());
-            rd.showAndWait();
-        });
+        reference.setOnAction(e -> com.fanproduction.gui.help.HelpCenter.open("templates.field-editor.formula"));
         FlowPane ops = new FlowPane(5, 5);
         ops.setAlignment(Pos.CENTER_LEFT);
         ops.getChildren().addAll(functions, recipes, reference);
