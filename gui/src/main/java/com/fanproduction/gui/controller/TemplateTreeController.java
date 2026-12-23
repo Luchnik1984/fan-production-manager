@@ -1037,4 +1037,9 @@ public class TemplateTreeController {
     private boolean confirmDelete(String header, String additionalHint) {
         return TemplateControllerHelper.confirmDelete(owner(), header, additionalHint);
     }
+
+    @javafx.fxml.FXML
+    private void handleOpenHelp() {
+        com.fanproduction.gui.help.HelpCenter.open("templates");
+    }
 }
