@@ -173,7 +173,17 @@ public final class HelpCenter {
         stage.initModality(Modality.NONE);
         stage.setTitle("📖 Справочник");
 
-        tree = new TreeView<>();
+        tree = new TreeView<Topic>();
+        // US10.9: в дереве только заголовок темы, без служебных полей record
+        tree.setCellFactory(tv -> new javafx.scene.control.TreeCell<Topic>() {
+            @Override
+            protected void updateItem(Topic item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null
+                        : (item.adminOnly() ? "🔒 " : "") + item.title());
+                setStyle("-fx-padding: 4px 2px;");
+            }
+        });
         tree.setShowRoot(false);
         tree.setRoot(buildTree(null));
         tree.setMinWidth(280);
