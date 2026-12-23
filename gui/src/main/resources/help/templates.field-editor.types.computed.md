@@ -11,7 +11,8 @@ COMPUTED — вычисляемое поле карточки: значение 
 оно рассчитывается формулой DSL и показывается только для чтения.
 Применяйте для кодов и производных значений: код колеса, код двигателя,
 маркировка мотор-колеса, «обозначение типа + серия».
-Подробнее о языке — [Редактор формул](help:templates.field-editor.formula),
+Подробнее о языке:
+[Редактор формул](help:templates.field-editor.formula),
 [Операторы](help:templates.field-editor.operators),
 [Функции](help:templates.field-editor.functions).
 
@@ -89,6 +90,7 @@ VRK-PatAIR-P-60-30.
 COMPUTED-формула считает значение ОДНОГО поля карточки.
 Итоговая маркировка изделия собирается в «Правиле полной маркировки».
 
-См. также: [Операторы](help:templates.field-editor.operators),
+См. также: 
+[Операторы](help:templates.field-editor.operators),
 [Функции](help:templates.field-editor.functions),
 [Редактор полей](help:templates.field-editor).
