@@ -182,7 +182,25 @@ public final class HelpCenter {
                 bodyBox.getChildren().add(gap);
                 continue;
             }
-            if (line.matches("^\\s*\\d+\\.\\s+[А-ЯA-Z].*") || line.trim().startsWith("#")) {
+            String tr = line.trim();
+            boolean dashItem = tr.matches("^[-*]\\s+.*");
+            boolean numItem = tr.matches("^\\d+\\.\\s+[а-яa-z].*");
+            if (dashItem || numItem) {
+                String marker = dashItem ? "•" : tr.substring(0, tr.indexOf('.') + 1);
+                String restText = dashItem ? tr.replaceFirst("^[-*]\\s+", "")
+                        : tr.replaceFirst("^\\d+\\.\\s+", "");
+                Label markerLabel = new Label(marker);
+                markerLabel.setMinWidth(Region.USE_PREF_SIZE);
+                markerLabel.setStyle("-fx-text-fill: #1f3864; -fx-font-weight: bold;");
+                javafx.scene.text.TextFlow restFlow = new javafx.scene.text.TextFlow();
+                addRichText(restFlow, restText);
+                javafx.scene.layout.HBox item = new javafx.scene.layout.HBox(6, markerLabel, restFlow);
+                item.setPadding(new Insets(0, 0, 0, 16));
+                HBox.setHgrow(restFlow, Priority.ALWAYS);
+                restFlow.prefWidthProperty().bind(bodyBox.widthProperty().subtract(52));
+                bodyBox.getChildren().add(item);
+                continue;
+            }            if (line.matches("^\\s*\\d+\\.\\s+[А-ЯA-Z].*") || line.trim().startsWith("#")) {
                 Label h = new Label(line.trim().replaceFirst("^#+\\s*", ""));
                 h.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #1f3864; -fx-padding: 8 0 2 0;");
                 h.setWrapText(true);
