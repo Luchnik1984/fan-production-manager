@@ -1,7 +1,7 @@
 ---
 id: templates.field-editor.types.computed
 title: Тип поля COMPUTED (вычисляемое)
-parent: templates.field-editor
+parent: templates.field-editor.types
 order: 10
 admin: false
 ---
