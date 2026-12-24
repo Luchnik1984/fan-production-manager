@@ -285,24 +285,24 @@ public class FieldEditDialog {
         groupCombo.setPrefWidth(220);
         groupCombo.getEditor().setPromptText("Например, Электрика");
 
-        grid.add(new Label("Ключ поля:*"), 0, row);
+        grid.add(helpLabel("Ключ поля:*", "templates.field-editor.props.key"), 0, row);
         grid.add(keyField, 1, row++);
         keyErrorLabel.setStyle("-fx-text-fill: #c62828; -fx-font-size: 11px;");
         grid.add(keyErrorLabel, 1, row++);
-        grid.add(new Label("Наименование:*"), 0, row);
+        grid.add(helpLabel("Наименование:*", "templates.field-editor.props.label"), 0, row);
         grid.add(labelField, 1, row++);
-        grid.add(new Label("Тип:*"), 0, row);
+        grid.add(helpLabel("Тип:*", "templates.field-editor.types"), 0, row);
         grid.add(typeCombo, 1, row++);
         grid.add(new Label(""), 0, row);
-        grid.add(requiredCheck, 1, row++);
-        grid.add(readOnlyCheck, 1, row++);
-        grid.add(new Label("Значение по умолчанию:"), 0, row);
+        grid.add(withHelp(requiredCheck, "templates.field-editor.props.required"), 1, row++);
+        grid.add(withHelp(readOnlyCheck, "templates.field-editor.props.readonly"), 1, row++);
+        grid.add(helpLabel("Значение по умолчанию:", "templates.field-editor.props.default"), 0, row);
         grid.add(defaultValueField, 1, row++);
-        grid.add(new Label("Подсказка:"), 0, row);
+        grid.add(helpLabel("Подсказка:", "templates.field-editor.props.hint"), 0, row);
         grid.add(hintField, 1, row++);
-        grid.add(new Label("Порядок отображения:"), 0, row);
+        grid.add(helpLabel("Порядок отображения:", "templates.field-editor.props.order"), 0, row);
         grid.add(orderField, 1, row++);
-        grid.add(new Label("Группа (секция):"), 0, row);
+        grid.add(helpLabel("Группа (секция):", "templates.field-editor.props.group"), 0, row);
         grid.add(groupCombo, 1, row++);
 
         typeDictionaryLabel = new Label();
@@ -1046,4 +1046,19 @@ public class FieldEditDialog {
         rd.setOnShown(ev -> rd.getDialogPane().getScene().getWindow().sizeToScene());
         rd.showAndWait();
     }
-}
+
+    /** US10.9: подпись свойства с кнопкой «?», открывающей тему справки. */
+    private static javafx.scene.Node helpLabel(String text, String topicId) {
+        javafx.scene.control.Label label = new javafx.scene.control.Label(text);
+        return withHelp(label, topicId);
+    }
+
+    private static javafx.scene.layout.HBox withHelp(javafx.scene.Node node, String topicId) {
+        javafx.scene.control.Button q = new javafx.scene.control.Button("?");
+        q.setStyle("-fx-padding: 0 4; -fx-font-size: 10px;");
+        q.setTooltip(new javafx.scene.control.Tooltip("Открыть справку по этому свойству"));
+        q.setOnAction(e -> com.fanproduction.gui.help.HelpCenter.open(topicId));
+        javafx.scene.layout.HBox box = new javafx.scene.layout.HBox(4, node, q);
+        box.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        return box;
+    }}
