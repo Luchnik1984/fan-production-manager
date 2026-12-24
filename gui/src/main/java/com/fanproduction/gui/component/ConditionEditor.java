@@ -42,7 +42,7 @@ public class ConditionEditor extends VBox {
     private static final List<String> OPERATORS = List.of(
             "EQUALS", "NOT_EQUALS", "NOT_EMPTY", "EMPTY", "IN");
 
-    private final ComboBox<com.fanproduction.gui.util.FieldKeyOption> fieldCombo = new ComboBox<>();
+    private final GroupedFieldPicker fieldCombo = new GroupedFieldPicker("Имя поля шаблона");
     private final ComboBox<String> operatorCombo = new ComboBox<>();
     private final TextField valueField = new TextField();
 
@@ -61,11 +61,8 @@ public class ConditionEditor extends VBox {
         grid.setVgap(6);
 
         // fieldCombo
-        fieldCombo.setItems(FXCollections.observableArrayList(
-                FieldKeysCatalog.options(templateFields)));
+        fieldCombo.setOptions(FieldKeysCatalog.options(templateFields));
         fieldCombo.setPrefWidth(fieldWidth);
-        fieldCombo.setEditable(false);
-        fieldCombo.setPromptText("Имя поля шаблона");
 
         // operatorCombo
         operatorCombo.getItems().setAll(OPERATORS);
@@ -123,7 +120,7 @@ public class ConditionEditor extends VBox {
 
     public void setCondition(ConditionDto condition) {
         if (condition == null) return;
-        fieldCombo.setValue(FieldKeysCatalog.find(fieldCombo.getItems(), condition.getField()));
+        fieldCombo.selectByKey(condition.getField());
         operatorCombo.setValue(condition.getOperator());
         if (condition.getValue() != null) {
             valueField.setText(String.valueOf(condition.getValue()));
@@ -197,7 +194,7 @@ public class ConditionEditor extends VBox {
     }
 
     public void clear() {
-        resetCombo(fieldCombo);
+        fieldCombo.clearSelection();
         resetCombo(operatorCombo);
         valueField.clear();
     }

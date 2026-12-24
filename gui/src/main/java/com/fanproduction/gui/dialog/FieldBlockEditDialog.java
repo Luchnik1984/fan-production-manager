@@ -1,5 +1,7 @@
 package com.fanproduction.gui.dialog;
 
+import com.fanproduction.gui.component.GroupedFieldPicker;
+
 import com.fanproduction.gui.dto.fan.FieldDefinitionDto;
 import com.fanproduction.gui.dto.fan.MarkingRuleElementDto;
 import com.fanproduction.gui.dto.fan.RuleElementType;
@@ -31,7 +33,7 @@ import java.util.Set;
 public class FieldBlockEditDialog {
 
     private final Dialog<ButtonType> dialog;
-    private final ComboBox<com.fanproduction.gui.util.FieldKeyOption> fieldKeyCombo = new ComboBox<>();
+    private final GroupedFieldPicker fieldKeyCombo = new GroupedFieldPicker("Выберите поле");
 
     private MarkingRuleElementDto result;
 
@@ -44,14 +46,8 @@ public class FieldBlockEditDialog {
         dialog.getDialogPane().setPrefWidth(600);
 
         var options = FieldKeysCatalog.options(templateFields);
-        fieldKeyCombo.getItems().setAll(options);
-        fieldKeyCombo.setConverter(new javafx.util.StringConverter<>() {
-            @Override public String toString(com.fanproduction.gui.util.FieldKeyOption o) { return o == null ? "" : o.displayText(); }
-            @Override public com.fanproduction.gui.util.FieldKeyOption fromString(String s) { return null; }
-        });
+        fieldKeyCombo.setOptions(options);
         fieldKeyCombo.setPrefWidth(350);
-        fieldKeyCombo.setEditable(false);
-        fieldKeyCombo.setPromptText("Выберите поле");
 
         GridPane grid = TemplateControllerHelper.buildGrid();
         int row = 0;
@@ -77,7 +73,7 @@ public class FieldBlockEditDialog {
         dialog.getDialogPane().setContent(content);
 
         if (existing != null && existing.getFieldKey() != null) {
-            fieldKeyCombo.setValue(FieldKeysCatalog.find(options, existing.getFieldKey()));
+            fieldKeyCombo.selectByKey(existing.getFieldKey());
         }
 
         Button okButton = (Button) dialog.getDialogPane().lookupButton(
