@@ -18,7 +18,7 @@ public final class FormulaFunctionCatalog {
         m.put("FLOOR(…) — округлить вниз", "FLOOR()");
         m.put("DIVIDE(…, …) — деление", "DIVIDE(, )");
         m.put("PAD(…) — дополнить", "PAD()");
-        m.put("MAP(…, {…}) — подстановка по таблице", "MAP(, {})");
+        m.put("ROUND(…) — округлить до целого", "ROUND()");
         return m;
     }
 
@@ -60,7 +60,7 @@ public final class FormulaFunctionCatalog {
                FLOOR(x)          округлить вниз
                DIVIDE(a, b)      деление
                PAD(x, n, "0")    дополнить до длины n
-               MAP(x, {…})       подстановка по таблице
+               ROUND(x)          округлить до целого
 
             4. СИСТЕМНЫЕ ЗНАЧЕНИЯ sys.*
                sys.typeCode    — обозначение типа продукции (VRK-PatAIR)
