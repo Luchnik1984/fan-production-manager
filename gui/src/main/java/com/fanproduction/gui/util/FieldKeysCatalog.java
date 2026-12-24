@@ -26,10 +26,6 @@ public final class FieldKeysCatalog {
 
     /** Системные поля метаданных шаблона (US9.8). */
     public static final List<String> SYSTEM_METADATA_FIELDS = List.of(
-            "typeDesignation",
-            "typeName",
-            "seriesName",
-            "speciesName",
             // US10.9a: пространство имён sys.* — тот же смысл, явный источник
             "sys.typeCode",
             "sys.typeName",
@@ -87,7 +83,7 @@ public final class FieldKeysCatalog {
             }
         }
         for (String key : SYSTEM_METADATA_FIELDS) {
-            result.add(new FieldKeyOption(key, labelFor(key), key.startsWith("sys.") ? "Системные sys.*" : "Системные"));
+            result.add(new FieldKeyOption(key, labelFor(key), "Системные"));
         }
         for (String key : SYSTEM_COMPUTED_FIELDS) {
             result.add(new FieldKeyOption(key, labelFor(key), "Вычисляемые"));
@@ -102,10 +98,14 @@ public final class FieldKeysCatalog {
 
     private static String labelFor(String key) {
         return switch (key) {
-            case "typeDesignation", "sys.typeCode" -> "Обозначение типа";
-            case "typeName", "sys.typeName" -> "Наименование типа";
-            case "seriesName", "sys.seriesName" -> "Серия";
-            case "speciesName", "sys.speciesName" -> "Вид";
+            case "typeDesignation" -> "Обозначение типа (устар. ключ)";
+            case "sys.typeCode" -> "Обозначение типа";
+            case "typeName" -> "Наименование типа (устар. ключ)";
+            case "sys.typeName" -> "Наименование типа";
+            case "seriesName" -> "Серия (устар. ключ)";
+            case "sys.seriesName" -> "Серия";
+            case "speciesName" -> "Вид (устар. ключ)";
+            case "sys.speciesName" -> "Вид";
             case "sys.templateName" -> "Шаблон";
             case "wheelDiameter" -> "Диаметр колеса";
             case "wheelFormulaAxial" -> "Формула колеса (осевое)";

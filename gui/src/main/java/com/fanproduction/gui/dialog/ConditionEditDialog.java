@@ -40,6 +40,7 @@ public class ConditionEditDialog {
     private final List<FieldDefinitionDto> templateFields;
 
     private ConditionEditor conditionEditor;
+    private String initialConditionField;
 
     private MarkingRuleEditorController thenController;
     private MarkingRuleEditorController elseController;
@@ -50,6 +51,7 @@ public class ConditionEditDialog {
                                MarkingRuleElementDto existing,
                                List<FieldDefinitionDto> templateFields) {
         this.templateFields = templateFields;
+        this.initialConditionField = existing != null && existing.getCondition() != null ? existing.getCondition().getField() : null;
         this.dialog = TemplateControllerHelper.buildDialog(
                 existing == null ? "Добавить условие" : "Редактировать условие", owner);
         dialog.setResizable(true);
@@ -104,17 +106,30 @@ public class ConditionEditDialog {
         Button helpButton = new Button("📖 Справка по операторам");
         helpButton.setOnAction(e -> com.fanproduction.gui.help.HelpCenter.open("templates.conditions"));
 
+        // US10.9: в предпросмотре — только поля, используемые в условии
+        List<FieldDefinitionDto> previewFields = templateFields;
+        if (initialConditionField != null) {
+            previewFields = templateFields.stream()
+                    .filter(f -> initialConditionField.equals(f.getKey())).toList();
+        }
         PreviewPanel previewPanel = new PreviewPanel(
                 "Проверить условие",
                 "▶ Проверить",
-                templateFields,
+                previewFields,
                 values -> {
                     String validationError = conditionEditor.validate();
                     if (validationError != null) {
                         throw new IllegalArgumentException(validationError);
                     }
                     ConditionDto c = conditionEditor.getCondition();
-                    return ConditionPreviewClient.preview(c, values);
+                    java.util.Map<String, Object> vals = new java.util.HashMap<>(values);
+                    for (FieldDefinitionDto f : templateFields) {
+                        if (f.getDefaultValue() == null) continue;
+                        if ("fanType".equals(f.getKey())) vals.putIfAbsent("sys.typeCode", f.getDefaultValue());
+                        if ("fanType".equals(f.getKey())) vals.putIfAbsent("sys.typeName", f.getDefaultValue());
+                        if ("series".equals(f.getKey())) vals.putIfAbsent("sys.seriesName", f.getDefaultValue());
+                    }
+                    return ConditionPreviewClient.preview(c, vals);
                 },
                 res -> Boolean.TRUE.equals(res)
                         ? "Результат: ИСТИНА → выполнится ветка THEN"
