@@ -285,12 +285,13 @@ public class FieldEditDialog {
         groupCombo.setPrefWidth(220);
         groupCombo.getEditor().setPromptText("Например, Электрика");
 
+        // US10.9: сначала Наименование, затем Ключ поля
+        grid.add(helpLabel("Наименование:*", "templates.field-editor.props.label"), 0, row);
+        grid.add(labelField, 1, row++);
         grid.add(helpLabel("Ключ поля:*", "templates.field-editor.props.key"), 0, row);
         grid.add(keyField, 1, row++);
         keyErrorLabel.setStyle("-fx-text-fill: #c62828; -fx-font-size: 11px;");
         grid.add(keyErrorLabel, 1, row++);
-        grid.add(helpLabel("Наименование:*", "templates.field-editor.props.label"), 0, row);
-        grid.add(labelField, 1, row++);
         grid.add(helpLabel("Тип:*", "templates.field-editor.types"), 0, row);
         grid.add(typeCombo, 1, row++);
         grid.add(new Label(""), 0, row);

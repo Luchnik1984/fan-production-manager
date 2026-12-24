@@ -38,3 +38,5 @@ templates.field-editor.props.visible-if
 templates.field-editor.props.required-if
 templates.field-editor.props.on-select
 templates.field-editor.props.pull-from
+templates.marking-rule
+templates.conditions

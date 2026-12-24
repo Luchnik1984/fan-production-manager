@@ -383,7 +383,7 @@ public class MarkingRuleEditorController {
 
     @javafx.fxml.FXML
     private void handleOpenHelp() {
-        new DslReferenceDialog(owner(), null).show();
+        com.fanproduction.gui.help.HelpCenter.open("templates.marking-rule");
     }
 
     // ==========================================================

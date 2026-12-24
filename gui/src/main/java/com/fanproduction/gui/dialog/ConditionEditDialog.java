@@ -102,8 +102,7 @@ public class ConditionEditDialog {
         conditionEditor = new ConditionEditor(null, templateFields, 350);
 
         Button helpButton = new Button("📖 Справка по операторам");
-        helpButton.setOnAction(e -> new DslReferenceDialog(dialog.getOwner(), null)
-                .show("Операторы условий"));
+        helpButton.setOnAction(e -> com.fanproduction.gui.help.HelpCenter.open("templates.conditions"));
 
         PreviewPanel previewPanel = new PreviewPanel(
                 "Проверить условие",
