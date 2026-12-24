@@ -183,6 +183,12 @@ public final class HelpCenter {
                 continue;
             }
             String tr = line.trim();
+            if (tr.matches("^-{3,}$")) {
+                javafx.scene.control.Separator sep = new javafx.scene.control.Separator();
+                sep.setPadding(new Insets(4, 0, 4, 0));
+                bodyBox.getChildren().add(sep);
+                continue;
+            }
             boolean dashItem = tr.matches("^[-*]\\s+.*");
             boolean numItem = tr.matches("^\\d+\\.\\s+[а-яa-z].*");
             if (dashItem || numItem) {
