@@ -5,7 +5,6 @@ import com.fanproduction.gui.dialog.ConditionEditDialog;
 import com.fanproduction.gui.dialog.FieldBlockEditDialog;
 import com.fanproduction.gui.dialog.LiteralEditDialog;
 import com.fanproduction.gui.dialog.SeparatorEditDialog;
-import com.fanproduction.gui.dialog.DslReferenceDialog;
 import com.fanproduction.gui.dto.fan.MarkingRuleDto;
 import com.fanproduction.gui.dto.fan.MarkingRuleElementDto;
 import com.fanproduction.gui.dto.fan.RuleElementType;
