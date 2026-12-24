@@ -18,22 +18,22 @@ admin: false
 
 2. ТИПЫ ПОЛЕЙ — ЧТО ВЫБРАТЬ
 Каждый тип поля имеет свою тему с описанием и примером:
-[[Типы полей|templates.field-editor.types]] →
+[Типы полей](help:templates.field-editor.types) →
 TEXT (строка), NUMBER (целое), DOUBLE (дробное), BOOLEAN (флажок), COMBOBOX (список),
 SELECTABLE (выбор связанной карточки), HIDDEN (скрытое), COMPUTED (вычисляемое), SEPARATOR.
 
 3. СВОЙСТВА ПОЛЯ — ЧТО ОЗНАЧАЮТ
-[[Свойства поля|templates.field-editor.props]] →
+[Свойства поля](help:templates.field-editor.props) →
 Ключ · Наименование · Тип · Значение по умолчанию · Подсказка · Порядок отображения ·
 Группа (секция) · Обязательное · Неизменяемое (только чтение) · Видимость (visibleIf) ·
 Обязательность по условию (requiredIf) · Действие при выборе (onSelect) · pullFrom.
 
 4. ВЫЧИСЛЯЕМЫЕ ПОЛЯ
 Тип COMPUTED — формула DSL:
-· [[Тип поля COMPUTED|templates.field-editor.types.computed]]
-· [[Редактор формул|templates.field-editor.formula]]
-· [[Операторы|templates.field-editor.operators]]
-· [[Функции|templates.field-editor.functions]]
+· [Тип поля COMPUTED](help:templates.field-editor.types.computed)
+· [Редактор формул](help:templates.field-editor.formula)
+· [Операторы](help:templates.field-editor.operators)
+· [Функции](help:templates.field-editor.functions)
 Формула считает значение ОДНОГО поля; итоговая маркировка — в «Правиле полной маркировки».
 
 5. ОБЩИЙ ПОРЯДОК
@@ -41,5 +41,5 @@ SELECTABLE (выбор связанной карточки), HIDDEN (скрыт�
 сохраните черновик → «✔ Проверить» → «📢 Опубликовать» → проверьте в новой карточке.
 
 См. также:
-· [[Шаблон: версии и жизненный цикл|templates.template]]
-· [[Дерево продукции|templates.tree]]
+· [Шаблон: версии и жизненный цикл](help:templates.template)
+· [Дерево продукции](help:templates.tree)

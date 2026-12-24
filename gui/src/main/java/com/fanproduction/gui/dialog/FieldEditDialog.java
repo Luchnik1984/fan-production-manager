@@ -442,7 +442,11 @@ public class FieldEditDialog {
         requiredIfEditor = new ConditionEditor(
                 "Обязательно, только если:", templateFields, 220);
         VBox conditionsBox = new VBox(10);
-        conditionsBox.getChildren().addAll(visibleIfEditor, requiredIfEditor);
+        conditionsBox.getChildren().addAll(
+                withHelp(new Label("Показывать только если (visibleIf):"), "templates.field-editor.props.visible-if"),
+                visibleIfEditor,
+                withHelp(new Label("Обязательно только если (requiredIf):"), "templates.field-editor.props.required-if"),
+                requiredIfEditor);
 
         Label sideTitle = new Label("Действие при выборе");
         sideTitle.setStyle("-fx-font-weight: bold;");
@@ -471,7 +475,7 @@ public class FieldEditDialog {
                 new Separator(),
                 pullFromSection,
                 new Separator(),
-                sideTitle, sideGrid);
+                withHelp(sideTitle, "templates.field-editor.props.on-select"), sideGrid);
 
         return wrapInScroll(content);
     }
@@ -624,7 +628,7 @@ public class FieldEditDialog {
         Button addPairButton = new Button("+ Добавить пару");
         addPairButton.setOnAction(e -> pullFromRows.add(new PullFromRow()));
 
-        box.getChildren().addAll(title, hint, pullFromTable, addPairButton);
+        box.getChildren().addAll(withHelp(title, "templates.field-editor.props.pull-from"), hint, pullFromTable, addPairButton);
         return box;
     }
 

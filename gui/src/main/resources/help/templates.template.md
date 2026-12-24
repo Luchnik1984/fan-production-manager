@@ -45,5 +45,5 @@ DRAFT → PUBLISHED → LEGACY → DEPRECATED → ARCHIVED
 - Из DEPRECATED можно вернуть версию в LEGACY, сняв признак «устарела»: версия снова
   поддерживаемая, карточки по ней можно создавать явным выбором.
 - Так версия может вернуться в работу без создания новой версии; данные карточек сохраняются.
-См. также: [[Дерево продукции|templates.tree]], [[Редактор полей|templates.field-editor]],
-[[Правило полной маркировки|templates.field-editor.formula]].
+См. также: [Дерево продукции](help:templates.tree), [Редактор полей](help:templates.field-editor),
+[Правило полной маркировки](help:templates.field-editor.formula).
