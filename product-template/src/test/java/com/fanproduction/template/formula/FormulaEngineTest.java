@@ -62,7 +62,7 @@ class FormulaEngineTest {
         @Test
         @DisplayName("boolean true")
         void boolTrue() {
-            assertThat(engine.evaluate("true", Map.of())).isEqualTo(true);
+            assertThat(engine.evaluateToString("true", Map.of())).isEqualTo("true");
         }
     }
 
@@ -130,7 +130,7 @@ class FormulaEngineTest {
         @Test
         @DisplayName("DIVIDE на ноль → FormulaException")
         void divideByZero() {
-            assertThatThrownBy(() -> engine.evaluate("DIVIDE(10, 0)", Map.of()))
+            assertThatThrownBy(() -> engine.evaluateToString("DIVIDE(10, 0)", Map.of()))
                     .isInstanceOf(FormulaException.class)
                     .hasMessageContaining("Деление на ноль");
         }
@@ -249,49 +249,49 @@ class FormulaEngineTest {
         @Test
         @DisplayName("EQUALS('a', 'a') → true")
         void equals() {
-            assertThat(engine.evaluate("EQUALS('a', 'a')", Map.of())).isEqualTo(true);
+            assertThat(engine.evaluateToString("EQUALS('a', 'a')", Map.of())).isEqualTo("true");
         }
 
         @Test
         @DisplayName("EQUALS(380, '380') → true (числовое сравнение)")
         void equalsNumberString() {
-            assertThat(engine.evaluate("EQUALS(380, '380')", Map.of())).isEqualTo(true);
+            assertThat(engine.evaluateToString("EQUALS(380, '380')", Map.of())).isEqualTo("true");
         }
 
         @Test
         @DisplayName("NOT_EQUALS(1, 2) → true")
         void notEquals() {
-            assertThat(engine.evaluate("NOT_EQUALS(1, 2)", Map.of())).isEqualTo(true);
+            assertThat(engine.evaluateToString("NOT_EQUALS(1, 2)", Map.of())).isEqualTo("true");
         }
 
         @Test
         @DisplayName("GREATER(5, 3) → true")
         void greater() {
-            assertThat(engine.evaluate("GREATER(5, 3)", Map.of())).isEqualTo(true);
+            assertThat(engine.evaluateToString("GREATER(5, 3)", Map.of())).isEqualTo("true");
         }
 
         @Test
         @DisplayName("LESS(5, 3) → false")
         void less() {
-            assertThat(engine.evaluate("LESS(5, 3)", Map.of())).isEqualTo(false);
+            assertThat(engine.evaluateToString("LESS(5, 3)", Map.of())).isEqualTo("false");
         }
 
         @Test
         @DisplayName("AND(true, true, false) → false")
         void and() {
-            assertThat(engine.evaluate("AND(true, true, false)", Map.of())).isEqualTo(false);
+            assertThat(engine.evaluateToString("AND(true, true, false)", Map.of())).isEqualTo("false");
         }
 
         @Test
         @DisplayName("OR(false, false, true) → true")
         void or() {
-            assertThat(engine.evaluate("OR(false, false, true)", Map.of())).isEqualTo(true);
+            assertThat(engine.evaluateToString("OR(false, false, true)", Map.of())).isEqualTo("true");
         }
 
         @Test
         @DisplayName("NOT(true) → false")
         void not() {
-            assertThat(engine.evaluate("NOT(true)", Map.of())).isEqualTo(false);
+            assertThat(engine.evaluateToString("NOT(true)", Map.of())).isEqualTo("false");
         }
     }
 
@@ -306,21 +306,21 @@ class FormulaEngineTest {
         @Test
         @DisplayName("EMPTY(null) → true")
         void empty() {
-            assertThat(engine.evaluate("EMPTY(FIELD('x'))", Map.of())).isEqualTo(true);
+            assertThat(engine.evaluateToString("EMPTY(FIELD('x'))", Map.of())).isEqualTo("true");
         }
 
         @Test
         @DisplayName("EMPTY('abc') → false")
         void notEmptyString() {
-            assertThat(engine.evaluate("EMPTY(FIELD('x'))", Map.of("x", "abc")))
-                    .isEqualTo(false);
+            assertThat(engine.evaluateToString("EMPTY(FIELD('x'))", Map.of("x", "abc")))
+                    .isEqualTo("false");
         }
 
         @Test
         @DisplayName("NOT_EMPTY('x') → true")
         void notEmpty() {
-            assertThat(engine.evaluate("NOT_EMPTY(FIELD('x'))", Map.of("x", "y")))
-                    .isEqualTo(true);
+            assertThat(engine.evaluateToString("NOT_EMPTY(FIELD('x'))", Map.of("x", "y")))
+                    .isEqualTo("true");
         }
 
         @Test
@@ -451,7 +451,7 @@ class FormulaEngineTest {
         @Test
         @DisplayName("Неизвестная функция — исключение")
         void unknownFunction() {
-            assertThatThrownBy(() -> engine.evaluate("UNKNOWN_FN(10)", Map.of()))
+            assertThatThrownBy(() -> engine.evaluateToString("UNKNOWN_FN(10)", Map.of()))
                     .isInstanceOf(FormulaException.class)
                     .hasMessageContaining("Неизвестная функция");
         }
@@ -459,7 +459,7 @@ class FormulaEngineTest {
         @Test
         @DisplayName("Синтаксическая ошибка в формуле")
         void syntaxError() {
-            assertThatThrownBy(() -> engine.evaluate("FLOOR(", Map.of()))
+            assertThatThrownBy(() -> engine.evaluateToString("FLOOR(", Map.of()))
                     .isInstanceOf(FormulaException.class);
         }
     }

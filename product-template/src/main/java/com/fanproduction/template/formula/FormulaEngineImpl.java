@@ -1,13 +1,7 @@
 package com.fanproduction.template.formula;
 
-import com.fanproduction.template.formula.ast.Expression;
-import com.fanproduction.template.formula.ast.FieldExpression;
-import com.fanproduction.template.formula.ast.FunctionExpression;
-import com.fanproduction.template.formula.ast.LiteralExpression;
-import com.fanproduction.template.formula.ast.MapExpression;
 import com.fanproduction.template.formula.exception.FormulaException;
 import com.fanproduction.template.formula.function.FormulaFunctions;
-import com.fanproduction.template.formula.parser.FormulaParser;
 import com.fanproduction.template.model.FieldDefinition;
 import com.fanproduction.template.service.ComputedFieldsLibrary;
 import lombok.RequiredArgsConstructor;
@@ -33,53 +27,9 @@ public class FormulaEngineImpl implements FormulaEngine {
     // PARSE
     // ==========================================================
 
-    @Override
-    public Expression parse(String formula) {
-        return new FormulaParser(formula).parse();
-    }
-
     // ==========================================================
     // EVALUATE
     // ==========================================================
-
-    @Override
-    public Object evaluate(String formula, Map<String, Object> values) {
-        Expression expression = parse(formula);
-        return evaluate(expression, values);
-    }
-
-    @Override
-    public Object evaluate(Expression expression, Map<String, Object> values) {
-        if (expression == null) return null;
-
-        Map<String, Object> safeValues = values != null ? values : Map.of();
-
-        if (expression instanceof LiteralExpression lit) {
-            return lit.value();
-        }
-
-        if (expression instanceof FieldExpression field) {
-            return resolveField(field.fieldName(), safeValues);
-        }
-
-        if (expression instanceof MapExpression map) {
-            Map<Object, Object> result = new LinkedHashMap<>();
-            for (Map.Entry<Object, Expression> entry : map.entries().entrySet()) {
-                result.put(entry.getKey(), evaluate(entry.getValue(), safeValues));
-            }
-            return result;
-        }
-
-        if (expression instanceof FunctionExpression fn) {
-            List<Object> args = fn.arguments().stream()
-                    .map(arg -> evaluate(arg, safeValues))
-                    .toList();
-            return formulaFunctions.call(fn.name(), args);
-        }
-
-        throw new FormulaException(
-                "Неизвестный тип выражения: " + expression.getClass().getName());
-    }
 
     @Override
     public String evaluateToString(String formula, Map<String, Object> values) {

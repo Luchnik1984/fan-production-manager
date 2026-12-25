@@ -1,6 +1,5 @@
 package com.fanproduction.template.formula;
 
-import com.fanproduction.template.formula.ast.Expression;
 import com.fanproduction.template.model.FieldDefinition;
 
 import java.util.Map;
@@ -24,7 +23,6 @@ public interface FormulaEngine {
      *
      * @throws com.fanproduction.template.formula.exception.FormulaException при синтаксической ошибке
      */
-    Expression parse(String formula);
 
     /**
      * Вычислить формулу.
@@ -34,12 +32,10 @@ public interface FormulaEngine {
      * @return результат или {@code null}
      * @throws com.fanproduction.template.formula.exception.FormulaException при ошибке
      */
-    Object evaluate(String formula, Map<String, Object> values);
 
     /**
      * Вычислить AST-выражение.
      */
-    Object evaluate(Expression expression, Map<String, Object> values);
 
     /**
      * Вычислить формулу и вернуть строковый результат.
