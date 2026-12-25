@@ -94,15 +94,20 @@ public class FieldEditDialog {
 
     private final Dialog<ButtonType> dialog;
     private final boolean isNew;
+    private final String currentFieldKey;
     private final int displayOrder;
     private final Predicate<String> isKeyDuplicate;
     private final List<FieldDefinitionDto> templateFields;
 
     // --- Основные поля ---
     private final TextField keyField = new TextField();
+    private final Label keyErrorLabel = new Label();
+    private boolean autoKeySetting = false;
+    private String lastAutoKey = null;
     private final TextField labelField = new TextField();
     private final ComboBox<FieldType> typeCombo = new ComboBox<>();
     private final CheckBox requiredCheck = new CheckBox("Обязательное поле");
+    private final CheckBox readOnlyCheck = new CheckBox("Неизменяемое (только чтение)");
     private final TextField defaultValueField = new TextField();
     private final TextField hintField = new TextField();
     private final TextField orderField = new TextField();
@@ -162,6 +167,7 @@ public class FieldEditDialog {
                            Predicate<String> isKeyDuplicate,
                            List<FieldDefinitionDto> templateFields) {
         this.isNew = (existing == null);
+        this.currentFieldKey = existing != null ? existing.getKey() : null;
         this.displayOrder = existing != null && existing.getDisplayOrder() != null
                 ? existing.getDisplayOrder() : defaultDisplayOrder;
         this.isKeyDuplicate = isKeyDuplicate != null ? isKeyDuplicate : key -> false;
@@ -241,6 +247,27 @@ public class FieldEditDialog {
         int row = 0;
 
         keyField.setPromptText("series, ductSize, motorWheelId...");
+
+        // US10.9: проверка ключа на лету и автогенерация из наименования
+        keyField.textProperty().addListener((obs, old, val) -> {
+            if (!autoKeySetting) { lastAutoKey = null; }
+            updateKeyError();
+        });
+        labelField.textProperty().addListener((obs, old, val) -> {
+            if (!isNew) { return; }
+            String current = keyField.getText() == null ? "" : keyField.getText();
+            if (current.isEmpty() || current.equals(lastAutoKey)) {
+                String generated = generateKey(val);
+                if (!generated.isEmpty() && isKeyDuplicate.test(generated)) {
+                    String base = generated; int n = 2;
+                    while (isKeyDuplicate.test(generated)) { generated = base + "_" + n++; }
+                }
+                autoKeySetting = true;
+                try { keyField.setText(generated); } finally { autoKeySetting = false; }
+                lastAutoKey = generated;
+                updateKeyError();
+            }
+        });
         labelField.setPromptText("Серия, Типоразмер, Мотор-колесо...");
         defaultValueField.setPromptText("Необязательно");
         hintField.setPromptText("Подсказка под полем");
@@ -258,21 +285,25 @@ public class FieldEditDialog {
         groupCombo.setPrefWidth(220);
         groupCombo.getEditor().setPromptText("Например, Электрика");
 
-        grid.add(new Label("Ключ поля:*"), 0, row);
-        grid.add(keyField, 1, row++);
-        grid.add(new Label("Наименование:*"), 0, row);
+        // US10.9: сначала Наименование, затем Ключ поля
+        grid.add(helpLabel("Наименование:*", "templates.field-editor.props.label"), 0, row);
         grid.add(labelField, 1, row++);
-        grid.add(new Label("Тип:*"), 0, row);
+        grid.add(helpLabel("Ключ поля:*", "templates.field-editor.props.key"), 0, row);
+        grid.add(keyField, 1, row++);
+        keyErrorLabel.setStyle("-fx-text-fill: #c62828; -fx-font-size: 11px;");
+        grid.add(keyErrorLabel, 1, row++);
+        grid.add(helpLabel("Тип:*", "templates.field-editor.types"), 0, row);
         grid.add(typeCombo, 1, row++);
         grid.add(new Label(""), 0, row);
-        grid.add(requiredCheck, 1, row++);
-        grid.add(new Label("Значение по умолчанию:"), 0, row);
+        grid.add(withHelp(requiredCheck, "templates.field-editor.props.required"), 1, row++);
+        grid.add(withHelp(readOnlyCheck, "templates.field-editor.props.readonly"), 1, row++);
+        grid.add(helpLabel("Значение по умолчанию:", "templates.field-editor.props.default"), 0, row);
         grid.add(defaultValueField, 1, row++);
-        grid.add(new Label("Подсказка:"), 0, row);
+        grid.add(helpLabel("Подсказка:", "templates.field-editor.props.hint"), 0, row);
         grid.add(hintField, 1, row++);
-        grid.add(new Label("Порядок отображения:"), 0, row);
+        grid.add(helpLabel("Порядок отображения:", "templates.field-editor.props.order"), 0, row);
         grid.add(orderField, 1, row++);
-        grid.add(new Label("Группа (секция):"), 0, row);
+        grid.add(helpLabel("Группа (секция):", "templates.field-editor.props.group"), 0, row);
         grid.add(groupCombo, 1, row++);
 
         typeDictionaryLabel = new Label();
@@ -412,7 +443,11 @@ public class FieldEditDialog {
         requiredIfEditor = new ConditionEditor(
                 "Обязательно, только если:", templateFields, 220);
         VBox conditionsBox = new VBox(10);
-        conditionsBox.getChildren().addAll(visibleIfEditor, requiredIfEditor);
+        conditionsBox.getChildren().addAll(
+                withHelp(new Label("Показывать только если (visibleIf):"), "templates.field-editor.props.visible-if"),
+                visibleIfEditor,
+                withHelp(new Label("Обязательно только если (requiredIf):"), "templates.field-editor.props.required-if"),
+                requiredIfEditor);
 
         Label sideTitle = new Label("Действие при выборе");
         sideTitle.setStyle("-fx-font-weight: bold;");
@@ -441,7 +476,7 @@ public class FieldEditDialog {
                 new Separator(),
                 pullFromSection,
                 new Separator(),
-                sideTitle, sideGrid);
+                withHelp(sideTitle, "templates.field-editor.props.on-select"), sideGrid);
 
         return wrapInScroll(content);
     }
@@ -509,14 +544,19 @@ public class FieldEditDialog {
 
         Button helpButton = new Button("📖");
         helpButton.setTooltip(new Tooltip("Справочник по DSL"));
-        helpButton.setOnAction(e -> new DslReferenceDialog(
-                dialog.getOwner(), formulaArea).show());
+        helpButton.setOnAction(e -> com.fanproduction.gui.help.HelpCenter.open("templates.field-editor.formula"));
 
-        HBox formulaBox = new HBox(5, formulaArea, helpButton);
+        Button constructorButton = new Button("🧩 Конструктор формулы…");
+        constructorButton.setOnAction(e -> new com.fanproduction.gui.dialog.FormulaConstructorDialog(
+                dialog.getOwner(), formulaArea.getText(), templateFields, currentFieldKey, null).showAndWait()
+                .ifPresent(formulaArea::setText));
+        HBox formulaBox = new HBox(5, formulaArea, helpButton, constructorButton);
         HBox.setHgrow(formulaArea, Priority.ALWAYS);
         formulaArea.setMaxWidth(Double.MAX_VALUE);
 
-        grid.add(new Label("formula:*"), 0, 0);
+        javafx.scene.control.Tooltip formulaTip = new javafx.scene.control.Tooltip("Значение этого поля в карточке. Итоговая маркировка собирается в «Правиле полной маркировки».");
+        Tooltip.install(formulaArea, formulaTip);
+        grid.add(new Label("Формула поля:*"), 0, 0);
         grid.add(formulaBox, 1, 0);
 
         Label hint = new Label(
@@ -526,15 +566,7 @@ public class FieldEditDialog {
         hint.setWrapText(true);
         grid.add(hint, 1, 1);
 
-        formulaPreviewBlock = new PreviewPanel(
-                "Проверить формулу",
-                "▶ Вычислить",
-                templateFields,
-                values -> FormulaPreviewClient.preview(formulaArea.getText().trim(), values),
-                result -> result != null ? "Результат: " + result : "Результат: (пусто)"
-        );
-
-        container.getChildren().addAll(grid, formulaPreviewBlock);
+        container.getChildren().add(grid);
         return container;
     }
 
@@ -597,7 +629,7 @@ public class FieldEditDialog {
         Button addPairButton = new Button("+ Добавить пару");
         addPairButton.setOnAction(e -> pullFromRows.add(new PullFromRow()));
 
-        box.getChildren().addAll(title, hint, pullFromTable, addPairButton);
+        box.getChildren().addAll(withHelp(title, "templates.field-editor.props.pull-from"), hint, pullFromTable, addPairButton);
         return box;
     }
 
@@ -713,9 +745,11 @@ public class FieldEditDialog {
 
     private void fromField(FieldDefinitionDto f) {
         keyField.setText(f.getKey());
+        updateKeyError();
         labelField.setText(f.getLabel());
         typeCombo.setValue(f.getType() != null ? f.getType() : FieldType.TEXT);
         requiredCheck.setSelected(f.isRequired());
+        readOnlyCheck.setSelected(Boolean.TRUE.equals(f.getReadOnly()));
         defaultValueField.setText(f.getDefaultValue() != null ? f.getDefaultValue() : "");
         hintField.setText(f.getHint() != null ? f.getHint() : "");
         orderField.setText(f.getDisplayOrder() != null
@@ -766,6 +800,12 @@ public class FieldEditDialog {
             focusField(keyField, mainTab);
             return null;
         }
+        String keyProblem = validateKeyMessage(key);
+        if (keyProblem != null) {
+            alert(keyProblem);
+            focusField(keyField, mainTab);
+            return null;
+        }
         if (isKeyDuplicate.test(key)) {
             alert("Поле с ключом '" + key + "' уже существует");
             focusField(keyField, mainTab);
@@ -795,6 +835,14 @@ public class FieldEditDialog {
                         "(вкладка «Дополнительно» → «Параметры типа» → referenceType)");
                 tabs.getSelectionModel().select(advancedTab);
                 focusField(referenceTypeCombo, advancedTab);
+                return null;
+            }
+        }
+        if (type == FieldType.COMPUTED) {
+            String formulaProblem = FormulaConstructorDialog.validateFormula(formulaArea.getText(), templateFields, currentFieldKey);
+            if (formulaProblem != null) {
+                alert(formulaProblem);
+                focusField(formulaArea, advancedTab);
                 return null;
             }
         }
@@ -833,6 +881,7 @@ public class FieldEditDialog {
         dto.setLabel(label);
         dto.setType(type);
         dto.setRequired(requiredCheck.isSelected());
+        dto.setReadOnly(readOnlyCheck.isSelected());
         dto.setDefaultValue(emptyToNull(defaultValueField.getText()));
         dto.setHint(emptyToNull(hintField.getText()));
         try {
@@ -937,4 +986,84 @@ public class FieldEditDialog {
         scroll.setStyle("-fx-background-color: transparent;");
         return scroll;
     }
-}
+
+    /** US10.9: полная проверка ключа — одна для подсветки и для кнопки «ОК». */
+    private String validateKeyMessage(String key) {
+        if (!key.matches("[a-z][A-Za-z0-9_]*")) {
+            return "Ключ: латиница, начинается со строчной буквы, без пробелов (пример: fanSize)";
+        }
+        if (java.util.Set.of("name", "code", "fullMarking", "__manualComputed", "dynamicFields", "id", "cardType").contains(key)) {
+            return "Ключ \"" + key + "\" — системный, выберите другое имя";
+        }
+        if (isKeyDuplicate.test(key)) {
+            return "Поле с ключом \"" + key + "\" уже есть в шаблоне";
+        }
+        return null;
+    }
+
+    private void updateKeyError() {
+        String key = keyField.getText() == null ? "" : keyField.getText().trim();
+        String error = null;
+        if (!key.isEmpty()) {
+            if (!key.matches("[a-z][A-Za-z0-9_]*")) {
+                error = "Ключ: латиница, начинается со строчной буквы, без пробелов (пример: fanSize)";
+            } else if (java.util.Set.of("name", "code", "fullMarking", "__manualComputed", "dynamicFields", "id", "cardType").contains(key)) {
+                error = "Ключ \"" + key + "\" — системный, выберите другое имя";
+            } else if (isKeyDuplicate.test(key)) {
+                error = "Поле с ключом \"" + key + "\" уже есть в шаблоне";
+            }
+        }
+        keyErrorLabel.setText(error == null ? "" : error);
+        keyField.setStyle(error == null ? "" : "-fx-border-color: #c62828;");
+    }
+
+    private static String generateKey(String label) {
+        if (label == null) return "";
+        String s = label.toLowerCase();
+        String[][] map = {
+            {"а","a"},{"б","b"},{"в","v"},{"г","g"},{"д","d"},{"е","e"},{"ё","e"},{"ж","zh"},{"з","z"},{"и","i"},
+            {"й","y"},{"к","k"},{"л","l"},{"м","m"},{"н","n"},{"о","o"},{"п","p"},{"р","r"},{"с","s"},{"т","t"},
+            {"у","u"},{"ф","f"},{"х","kh"},{"ц","ts"},{"ч","ch"},{"ш","sh"},{"щ","shch"},{"ъ",""},{"ы","y"},
+            {"ь",""},{"э","e"},{"ю","yu"},{"я","ya"}
+        };
+        for (String[] p : map) s = s.replace(p[0], p[1]);
+        s = s.replaceAll("[^a-z0-9]+", " ").trim().replaceAll(" ", "_");
+        if (s.isEmpty()) return "";
+        if (!Character.isLetter(s.charAt(0)) || Character.isUpperCase(s.charAt(0))) s = "f_" + s;
+        s = s.replaceAll("_+", "_").replaceAll("_$", "");
+        String base = s; int n = 2;
+        return s;
+    }
+    /** US10.9: понятная справка для новичка (тот же текст, что в конструкторе формулы). */
+    private void showFormulaReference() {
+        javafx.scene.control.TextArea ref = new javafx.scene.control.TextArea(
+                com.fanproduction.gui.util.FormulaFunctionCatalog.reference());
+        ref.setEditable(false);
+        ref.setWrapText(true);
+        ref.setPrefColumnCount(78);
+        ref.setPrefRowCount(32);
+        javafx.scene.control.Dialog<Void> rd = new javafx.scene.control.Dialog<>();
+        rd.initOwner(dialog.getOwner());
+        rd.setTitle("Справочник по формулам");
+        rd.getDialogPane().setContent(ref);
+        rd.getDialogPane().getButtonTypes().add(javafx.scene.control.ButtonType.CLOSE);
+        rd.getDialogPane().setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        rd.setOnShown(ev -> rd.getDialogPane().getScene().getWindow().sizeToScene());
+        rd.showAndWait();
+    }
+
+    /** US10.9: подпись свойства с кнопкой «?», открывающей тему справки. */
+    private static javafx.scene.Node helpLabel(String text, String topicId) {
+        javafx.scene.control.Label label = new javafx.scene.control.Label(text);
+        return withHelp(label, topicId);
+    }
+
+    private static javafx.scene.layout.HBox withHelp(javafx.scene.Node node, String topicId) {
+        javafx.scene.control.Button q = new javafx.scene.control.Button("?");
+        q.setStyle("-fx-padding: 0 4; -fx-font-size: 10px;");
+        q.setTooltip(new javafx.scene.control.Tooltip("Открыть справку по этому свойству"));
+        q.setOnAction(e -> com.fanproduction.gui.help.HelpCenter.open(topicId));
+        javafx.scene.layout.HBox box = new javafx.scene.layout.HBox(4, node, q);
+        box.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        return box;
+    }}

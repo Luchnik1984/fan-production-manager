@@ -1,5 +1,7 @@
 package com.fanproduction.gui.dialog;
 
+import com.fanproduction.gui.component.GroupedFieldPicker;
+
 import com.fanproduction.gui.dto.fan.FieldDefinitionDto;
 import com.fanproduction.gui.dto.fan.MarkingRuleElementDto;
 import com.fanproduction.gui.dto.fan.RuleElementType;
@@ -31,7 +33,7 @@ import java.util.Set;
 public class FieldBlockEditDialog {
 
     private final Dialog<ButtonType> dialog;
-    private final ComboBox<String> fieldKeyCombo = new ComboBox<>();
+    private final GroupedFieldPicker fieldKeyCombo = new GroupedFieldPicker("Выберите поле");
 
     private MarkingRuleElementDto result;
 
@@ -43,11 +45,9 @@ public class FieldBlockEditDialog {
         dialog.setResizable(false);
         dialog.getDialogPane().setPrefWidth(600);
 
-        Set<String> options = FieldKeysCatalog.collect(templateFields);
-        fieldKeyCombo.getItems().setAll(options);
+        var options = FieldKeysCatalog.options(templateFields);
+        fieldKeyCombo.setOptions(options);
         fieldKeyCombo.setPrefWidth(350);
-        fieldKeyCombo.setEditable(false);
-        fieldKeyCombo.setPromptText("Выберите поле");
 
         GridPane grid = TemplateControllerHelper.buildGrid();
         int row = 0;
@@ -73,7 +73,7 @@ public class FieldBlockEditDialog {
         dialog.getDialogPane().setContent(content);
 
         if (existing != null && existing.getFieldKey() != null) {
-            fieldKeyCombo.setValue(existing.getFieldKey());
+            fieldKeyCombo.selectByKey(existing.getFieldKey());
         }
 
         Button okButton = (Button) dialog.getDialogPane().lookupButton(
@@ -95,7 +95,8 @@ public class FieldBlockEditDialog {
 
 
     private MarkingRuleElementDto collectAndValidate() {
-        String key = fieldKeyCombo.getValue();
+        com.fanproduction.gui.util.FieldKeyOption selected = fieldKeyCombo.getValue();
+        String key = selected == null ? null : selected.key();
         if (key == null || key.isEmpty()) {
             TemplateControllerHelper.showAlert(dialog.getOwner(),
                     "Ошибка", "Выберите поле", Alert.AlertType.WARNING);

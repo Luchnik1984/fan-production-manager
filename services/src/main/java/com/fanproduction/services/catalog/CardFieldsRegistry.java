@@ -97,7 +97,9 @@ public class CardFieldsRegistry {
     private List<FieldInfoDto> motorFields() {
         List<FieldInfoDto> list = new ArrayList<>();
         list.add(new FieldInfoDto("series", "Серия", "TEXT"));
-        list.add(new FieldInfoDto("motorType", "Тип двигателя", "TEXT"));
+        list.add(new FieldInfoDto("motorType", "Габарит двигателя", "TEXT"));
+        list.add(new FieldInfoDto("motorVoltageType", "Тип электродвигателя", "TEXT"));
+        list.add(new FieldInfoDto("phaseCount", "Количество фаз", "INTEGER"));
         list.add(new FieldInfoDto("poles", "Количество полюсов", "INTEGER"));
         list.add(new FieldInfoDto("powerKw", "Мощность (кВт)", "DOUBLE"));
         list.add(new FieldInfoDto("ratedSpeedRpm", "Номинальная скорость (об/мин)", "INTEGER"));
@@ -125,6 +127,10 @@ public class CardFieldsRegistry {
         list.add(new FieldInfoDto("actualSpeedRpm", "Фактическая скорость (об/мин)", "INTEGER"));
         list.add(new FieldInfoDto("voltage", "Напряжение (В)", "INTEGER"));
         list.add(new FieldInfoDto("weightKg", "Масса (кг)", "DOUBLE"));
+        list.add(new FieldInfoDto("motorVoltageType", "Тип электродвигателя", "TEXT"));
+        list.add(new FieldInfoDto("phaseCount", "Количество фаз", "INTEGER"));
+        list.add(new FieldInfoDto("wheelCode", "Код колеса", "TEXT"));
+        list.add(new FieldInfoDto("motorMarking", "Маркировка двигателя", "TEXT"));
         list.add(new FieldInfoDto("motorCode", "Код двигателя", "TEXT"));
         list.add(new FieldInfoDto("fullMarking", "Полная маркировка", "TEXT"));
         return list;

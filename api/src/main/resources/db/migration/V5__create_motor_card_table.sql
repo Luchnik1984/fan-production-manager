@@ -37,3 +37,6 @@ CREATE INDEX IF NOT EXISTS idx_motor_card_series ON motor_card(series);
 CREATE INDEX IF NOT EXISTS idx_motor_card_poles ON motor_card(poles);
 CREATE INDEX IF NOT EXISTS idx_motor_card_voltage ON motor_card(voltage);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_motor_card_full_marking ON motor_card(LOWER(full_marking)) WHERE full_marking IS NOT NULL;
+-- US10.8: тип электродвигателя и количество фаз
+ALTER TABLE motor_card ADD COLUMN IF NOT EXISTS motor_voltage_type VARCHAR(30);
+ALTER TABLE motor_card ADD COLUMN IF NOT EXISTS phase_count INTEGER;

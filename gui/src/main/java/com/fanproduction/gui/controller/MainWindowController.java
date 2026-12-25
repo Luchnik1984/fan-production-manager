@@ -542,6 +542,11 @@ public class MainWindowController {
     }
 
     @FXML
+    private void handleOpenHelp() {
+        com.fanproduction.gui.help.HelpCenter.open("start");
+    }
+
+    @FXML
     private void handleAbout() {
         showAlert("О программе",
                 """

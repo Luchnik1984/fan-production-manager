@@ -292,6 +292,7 @@ public class ProductHierarchyServiceImpl implements ProductHierarchyService {
     @Transactional
     public ProductTypeDto createType(String name, String designation, Long sectionId, String createdBy) {
         validateNotEmpty(designation, "Обозначение типа");
+        validateNotEmpty(name, "Наименование типа");
 
         productTypeRepository.findByDesignationIgnoreCase(designation.trim()).ifPresent(existing -> {
             if (existing.getSystemCardType() != null) {

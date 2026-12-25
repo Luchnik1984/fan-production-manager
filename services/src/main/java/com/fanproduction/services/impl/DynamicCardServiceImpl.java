@@ -80,6 +80,18 @@ public class DynamicCardServiceImpl implements DynamicCardService {
      *
      * @return ID типа продукции или {@code null}, если цепочка не полная
      */
+    /** US10.9: имя карточки по умолчанию — наименование типа продукции. */
+    private String defaultNameFor(Long productTypeId, ProductTemplate template) {
+        if (productTypeId != null) {
+            ProductType type = productTypeRepository.findById(productTypeId).orElse(null);
+            if (type != null && type.getName() != null && !type.getName().isBlank()) {
+                return type.getName();
+            }
+        }
+        return template != null && template.getName() != null ? template.getName() : "";
+    }
+
+
     private Long resolveProductTypeId(ProductTemplate template) {
         if (template.getSeriesId() == null) {
             return null;
@@ -115,16 +127,17 @@ public class DynamicCardServiceImpl implements DynamicCardService {
 
         card.setCreatedBy(createdBy);
 
-        applyValuesToCard(card, values, "Вентилятор " + template.getName());
         card.setProductTypeId(resolveProductTypeId(template));
+        applyValuesToCard(card, values, defaultNameFor(card.getProductTypeId(), template));
 
         String marking = computeMarking(card, rule, fields, values, templateVersionId);
         ensureMarkingUnique(marking, null);
 
         card.setFullMarking(marking);
         card.setCode(articleGenerator.next(resolveArticlePrefix(card.getProductTypeId())));
-        card.setName(marking);
-
+        if (card.getName() == null) {
+            card.setName(marking);
+        }
         DynamicCardEntity saved = fanCardRepository.save(card);
 
         publishAudit(createdBy, AuditAction.CREATE_CARD,
@@ -162,7 +175,9 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         ensureMarkingUnique(newMarking, cardId);
 
         card.setFullMarking(newMarking);
-        card.setName(newMarking);
+        if (card.getName() == null) {
+            card.setName(newMarking);
+        }
 
         DynamicCardEntity saved = fanCardRepository.save(card);
 
@@ -196,7 +211,9 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         ensureMarkingUnique(newMarking, cardId);
 
         card.setFullMarking(newMarking);
-        card.setName(newMarking);
+        if (card.getName() == null) {
+            card.setName(newMarking);
+        }
 
         DynamicCardEntity saved = fanCardRepository.save(card);
 
@@ -330,9 +347,10 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         Map<String, Object> safeValues = values != null ? values : Map.of();
 
         // name
-        Object nameValue = safeValues.get("name");
-        if (nameValue != null && !nameValue.toString().isBlank()) {
-            card.setName(nameValue.toString().trim());
+        if (safeValues.containsKey("name")) {
+            Object nameValue = safeValues.get("name");
+            // US10.9: пустое имя разрешено и сохраняется пустым
+            card.setName(nameValue == null ? "" : nameValue.toString().trim());
         } else if (card.getName() == null && defaultName != null) {
             card.setName(defaultName);
         }

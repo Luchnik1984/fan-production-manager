@@ -49,7 +49,7 @@
             <Region HBox.hgrow="ALWAYS"/>
             <Button fx:id="openFieldsEditorButton" text="📝 Редактор полей"
                     onAction="#handleOpenFieldsEditor" minWidth="160"/>
-            <Button fx:id="openRuleEditorButton" text="⚙ Редактор правила"
+            <Button fx:id="openRuleEditorButton" text="⚙ Правило полной маркировки"
                     onAction="#handleOpenRuleEditor" minWidth="160"/>
             <Button fx:id="previewButton" text="👁 Предпросмотр"
                     onAction="#handlePreview" minWidth="150"/>

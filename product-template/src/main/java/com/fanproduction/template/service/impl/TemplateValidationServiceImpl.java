@@ -74,6 +74,8 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
 
         Set<String> fieldKeys = validateFields(fields, errors);
         validateMarkingRule(rule, fieldKeys, errors);
+        validateFormulaCycles(fields, errors);
+        validateFormulaKeys(fields, errors);
 
         if (!errors.isEmpty()) {
             log.warn("Найдено {} ошибок валидации шаблона (versionId={})",
@@ -116,6 +118,12 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
                 continue;
             }
 
+            if (!key.matches("[a-z][A-Za-z0-9_]*")) {
+                errors.add("Поле " + key + ": недопустимый ключ (латиница, со строчной буквы, без пробелов)");
+            }
+            if (Set.of("name", "code", "fullMarking", "__manualComputed", "dynamicFields", "id", "cardType").contains(key)) {
+                errors.add("Поле " + key + ": ключ занят системным полем");
+            }
             if (!keys.add(key)) {
                 errors.add("Дублирующийся key поля: '" + key + "'");
             }
@@ -171,7 +179,7 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
                     errors.add("COMPUTED-поле '" + key + "': отсутствует formula");
                 } else {
                     try {
-                        formulaEngine.parse(formula);
+            com.fanproduction.template.formula.dsl.Dsl.validate(formula);
                     } catch (Exception e) {
                         errors.add("COMPUTED-поле '" + key + "': ошибка в формуле — "
                                 + e.getMessage());
@@ -286,6 +294,82 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
             }
             case EMPTY, NOT_EMPTY -> {
                 // value / values не требуются
+            }
+        }
+    }
+
+    /** US10.9: циклические зависимости формул (включая косвенные A → B → A). */
+    private void validateFormulaCycles(List<FieldDefinition> fields, List<String> errors) {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        for (FieldDefinition f : fields) if (f.key() != null) keys.add(f.key());
+        java.util.Map<String, java.util.Set<String>> deps = new java.util.HashMap<>();
+        for (FieldDefinition f : fields) {
+            java.util.Set<String> d = new java.util.HashSet<>();
+            String formula = f.formula();
+            if (formula != null && !formula.isBlank()) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("FIELD\\('([^']+)'\\)").matcher(formula);
+                while (m.find()) if (keys.contains(m.group(1))) d.add(m.group(1));
+                java.util.regex.Matcher b = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_'])([a-zA-Z_][a-zA-Z0-9_]*)(?!\\s*\\()").matcher(formula);
+                while (b.find()) if (keys.contains(b.group(1))) d.add(b.group(1));
+            }
+            if (f.key() != null) deps.put(f.key(), d);
+        }
+        java.util.Map<String, Integer> state = new java.util.HashMap<>();
+        for (String k : keys) dfsCycle(k, deps, state, new java.util.ArrayDeque<>(), errors);
+    }
+
+    private void dfsCycle(String key, java.util.Map<String, java.util.Set<String>> deps,
+                          java.util.Map<String, Integer> state, java.util.Deque<String> path, List<String> errors) {
+        Integer st = state.get(key);
+        if (st != null && st == 2) return;
+        if (st != null && st == 1) {
+            StringBuilder sb = new StringBuilder("Циклическая зависимость формул: ");
+            boolean started = false;
+            for (String p : path) {
+                if (p.equals(key)) started = true;
+                if (started) sb.append(p).append(" → ");
+            }
+            sb.append(key);
+            errors.add(sb.toString());
+            return;
+        }
+        state.put(key, 1);
+        path.addLast(key);
+        for (String d : deps.getOrDefault(key, java.util.Set.of())) dfsCycle(d, deps, state, path, errors);
+        path.removeLast();
+        state.put(key, 2);
+    }
+
+    /** US10.9: неизвестные ключи в формулах (FIELD('x') и голые идентификаторы). */
+    private void validateFormulaKeys(List<FieldDefinition> fields, List<String> errors) {
+        java.util.Set<String> known = new java.util.HashSet<>();
+        for (FieldDefinition f : fields) if (f.key() != null) known.add(f.key());
+        known.addAll(java.util.List.of("sys.typeCode", "sys.typeName", "sys.seriesName", "sys.speciesName", "sys.templateName"));
+        java.util.Set<String> reported = new java.util.HashSet<>();
+        for (FieldDefinition f : fields) {
+            String formula = f.formula();
+            if (formula == null || formula.isBlank()) continue;
+            if (!formula.matches("(?s).*\\bFIELD\\s*\\(.*")) {
+                // всё равно проверяем ниже
+            }
+            java.util.regex.Matcher fm = java.util.regex.Pattern.compile("FIELD\\(\\s*'([^']*)'\\s*\\)").matcher(formula);
+            while (fm.find()) {
+                String k = fm.group(1);
+                if (!known.contains(k) && reported.add(f.key() + " " + k)) {
+                    errors.add("Поле " + f.key() + ": неизвестный ключ '" + k + "' в формуле");
+                }
+            }
+            String noStrings = formula.replaceAll("'[^']*'", "''").replaceAll("\"[^\"]*\"", "\"\"");
+            java.util.regex.Matcher id = java.util.regex.Pattern.compile("[\\p{L}_][\\p{L}\\p{N}_]*").matcher(noStrings);
+            while (id.find()) {
+                String word = id.group();
+                int p = id.end();
+                while (p < noStrings.length() && Character.isWhitespace(noStrings.charAt(p))) p++;
+                boolean fn = p < noStrings.length() && noStrings.charAt(p) == '(';
+                if (fn || word.equals("true") || word.equals("false")) continue;
+                if (!known.contains(word) && reported.add(f.key() + " " + word)) {
+                    errors.add("Поле " + f.key() + ": неизвестный ключ '" + word + "' в формуле");
+                }
             }
         }
     }

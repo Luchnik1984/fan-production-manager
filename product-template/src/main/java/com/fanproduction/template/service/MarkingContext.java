@@ -153,7 +153,35 @@ public class MarkingContext {
     // ВНУТРЕННЯЯ ЛОГИКА
     // ==========================================================
 
+    /**
+     * US10.9a: ключ пространства sys.* -> имя метаданных.
+     * <p>Пример: {@code sys.typeCode} -> {@code typeDesignation}.
+     *
+     * @return имя метаданных либо {@code null}, если ключ не из sys.*
+     */
+    static String resolveSysKey(String key) {
+        if (key == null || !key.startsWith("sys.")) {
+            return null;
+        }
+        String name = key.substring(4);
+        return switch (name) {
+            case "typeCode" -> "typeDesignation";
+            case "typeName", "speciesName", "seriesName", "templateName" -> name;
+            default -> name;
+        };
+    }
     private String resolve(String key) {
+        // US10.9a: пространство имён sys.* — служебные значения иерархии
+        if (key != null && key.startsWith("sys.")) {
+            String name = key.substring(4);
+            String alias = switch (name) {
+                case "typeCode" -> "typeDesignation";
+                default -> name;
+            };
+            String value = metadataValues.get(alias);
+            return value != null && !value.isEmpty() ? value : null;
+        }
+
         // 1. Метаданные шаблона (typeDesignation, typeName, seriesName, speciesName)
         if (metadataValues.containsKey(key)) {
             String value = metadataValues.get(key);
