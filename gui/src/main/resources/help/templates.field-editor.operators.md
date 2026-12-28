@@ -7,6 +7,8 @@ admin: false
 ---
 
 ### ОПЕРАТОРЫ ФОРМУЛ
+
+Операторы +, -, *, /, =, <>, >, <, ?: дублируют функции ADD, SUBTRACT, MULTIPLY, DIVIDE, EQUALS, NOT_EQUALS, GREATER, LESS, IF; оператор & — функцию [CONCAT](help:templates.field-editor.functions).
 #### & (амперсанд) — склеивает строки.
 - Альтернатива: функция [CONCAT(a, b, …)](help:templates.field-editor.functions) склеивает те же строки: `a & b` = `CONCAT(a, b)`.
 - Пример: "FC" & FIELD('mwSize') → FC280

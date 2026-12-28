@@ -8,6 +8,8 @@ admin: false
 
 ### ФУНКЦИИ DSL (сигнатура — описание — пример)
 
+Функции ADD, SUBTRACT, MULTIPLY, DIVIDE, EQUALS, NOT_EQUALS, GREATER, LESS, IF дублируют операторы [ +, -, *, /, =, <>, >, <, ?: ](help:templates.field-editor.operators); CONCAT — аналог оператора [&](help:templates.field-editor.operators).
+
 ### АРИФМЕТИКА
 
 - ADD(a, b) — сложить; ADD(2, 3) → 5
