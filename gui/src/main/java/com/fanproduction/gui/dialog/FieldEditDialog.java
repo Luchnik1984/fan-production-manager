@@ -116,7 +116,7 @@ public class FieldEditDialog {
     private final ComboBox<String> groupCombo = new ComboBox<>();
 
     // --- COMBOBOX ---
-    private final TextField optionsField = new TextField();
+    private final TextArea optionsField = new TextArea();
 
     // --- SELECTABLE ---
     private final ComboBox<String> referenceTypeCombo = new ComboBox<>();
@@ -489,6 +489,17 @@ public class FieldEditDialog {
         GridPane grid = TemplateControllerHelper.buildGrid();
         grid.setPadding(new Insets(0));
         optionsField.setPromptText("2, 4, 6, 8 — через запятую");
+        optionsField.setPrefRowCount(3);
+        optionsField.setWrapText(true);
+        optionsField.setPrefWidth(350);
+        // US10.9: поле авторасширяется по содержимому (от 3 до 10 строк)
+        optionsField.textProperty().addListener((o, a, b) -> {
+            int lines = 1;
+            int chars = b == null ? 0 : b.length();
+            if (b != null) for (int k = 0; k < b.length(); k++) if (b.charAt(k) == '\n') lines++;
+            int wrapped = (int) Math.ceil(chars / 45.0);
+            optionsField.setPrefRowCount(Math.max(3, Math.min(10, Math.max(lines, wrapped))));
+        });
         grid.add(new Label("options (через запятую):*"), 0, 0);
         grid.add(optionsField, 1, 0);
         return grid;

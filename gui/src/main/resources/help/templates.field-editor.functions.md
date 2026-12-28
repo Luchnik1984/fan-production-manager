@@ -21,7 +21,7 @@ admin: false
 
 ### СТРОКИ
 
-- CONCAT(a, b, …) — склеить; CONCAT('FC', FIELD('mwSize')) → FC280
+- CONCAT(a, b, …) — склеить строки; пример: CONCAT('FC', FIELD('mwSize')) → FC280. Это функциональный аналог оператора [& (амперсанд)](help:templates.field-editor.operators): `a & b` = `CONCAT(a, b)`.
 - UPPER(s) — верхний регистр; UPPER('fc') → FC
 - LOWER(s) — нижний регистр; LOWER('FC') → fc
 - TRIM(s) — убрать пробелы по краям; TRIM('  P  ') → P

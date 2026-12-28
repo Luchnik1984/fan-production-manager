@@ -90,7 +90,7 @@ public class PreviewPanel extends VBox {
         buildValuesGrid(templateFields);
 
         ScrollPane valuesScroll = new ScrollPane(valuesGrid);
-        valuesScroll.setFitToWidth(true);
+        valuesScroll.setFitToWidth(false); // US10.9: не сжимать подписи полей
         valuesScroll.setPrefHeight(140);
         valuesScroll.setStyle("-fx-background-color: transparent;");
 
@@ -127,7 +127,10 @@ public class PreviewPanel extends VBox {
 
         int row = 0;
         for (FieldDefinitionDto field : fieldsForValues) {
-            Label lbl = new Label(field.getLabel() + " (" + field.getKey() + "):");
+            Label lbl = new Label(field.getLabel() + ":");
+            lbl.setTooltip(new javafx.scene.control.Tooltip(field.getKey()));
+            lbl.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+            lbl.setWrapText(true);
             lbl.setStyle("-fx-font-size: 11px;");
             TextField tf = new TextField();
             tf.setPromptText("тестовое значение");
