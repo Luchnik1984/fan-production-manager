@@ -8,25 +8,26 @@ admin: false
 
 ### ОПЕРАТОРЫ ФОРМУЛ
 
-Операторы +, -, *, /, =, <>, >, <, ?: дублируют функции ADD, SUBTRACT, MULTIPLY, DIVIDE, EQUALS, NOT_EQUALS, GREATER, LESS, IF; оператор & — функцию [CONCAT](help:templates.field-editor.functions).
 #### & (амперсанд) — склеивает строки.
 - Альтернатива: функция [CONCAT(a, b, …)](help:templates.field-editor.functions) склеивает те же строки: `a & b` = `CONCAT(a, b)`.
 - Пример: "FC" & FIELD('mwSize') → FC280
 FIELD('sys.typeCode') & "-" & FIELD('sys.seriesName') → VRK-PatAIR-P
 
-#### "+" — сложение чисел
-#### "-" — вычитание
-#### "*" — умножение
-#### "/" — деление
+#### "+" — сложение чисел — функция [ADD](help:templates.field-editor.functions)
+#### "-" — вычитание — функция [SUBTRACT](help:templates.field-editor.functions)
+#### "*" — умножение — функция [MULTIPLY](help:templates.field-editor.functions)
+#### "/" — деление — функция [DIVIDE](help:templates.field-editor.functions)
 - Пример: (FIELD('powerKw') * 1.2) → 30.0
 
 #### 
-#### "=" — равно (сравнение);
-#### "<>" — не равно.
+#### "=" — равно (сравнение) — функция [EQUALS](help:templates.field-editor.functions);
+#### "<>" — не равно — функция [NOT_EQUALS](help:templates.field-editor.functions).
+#### ">" — больше — функция [GREATER](help:templates.field-editor.functions)
+#### "<" — меньше — функция [LESS](help:templates.field-editor.functions)
 - Пример: FIELD('mwVoltageType') = "Асинхронный (AC)" → true
 
 ####
-#### "?" : — условный оператор «если … то … иначе».
+#### "?" : — условный оператор «если … то … иначе» — функция [IF](help:templates.field-editor.functions).
 - условие ? значение_да : значение_нет
 - Пример: FIELD('mwVoltageType') = "Асинхронный (AC)" ? "AC" : "EC"
 

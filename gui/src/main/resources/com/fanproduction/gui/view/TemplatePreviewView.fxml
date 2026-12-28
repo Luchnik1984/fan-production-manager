@@ -20,9 +20,9 @@
 
     <Separator/>
 
-    <SplitPane dividerPositions="0.55" VBox.vgrow="ALWAYS">
+    <SplitPane dividerPositions="0.45" VBox.vgrow="ALWAYS">
         <!-- Левая панель: тестовые значения полей -->
-        <VBox spacing="10">
+        <VBox spacing="10" maxWidth="700">
             <HBox spacing="10" alignment="CENTER_LEFT">
                 <Label text="Тестовые значения" style="-fx-font-weight: bold;"/>
                 <Region HBox.hgrow="ALWAYS"/>
@@ -34,8 +34,8 @@
                         <Insets bottom="10" left="10" right="10" top="10"/>
                     </padding>
                     <columnConstraints>
-                        <ColumnConstraints minWidth="120" prefWidth="150" hgrow="NEVER"/>
-                        <ColumnConstraints minWidth="200" prefWidth="300" hgrow="ALWAYS"/>
+                        <ColumnConstraints minWidth="230" prefWidth="250" hgrow="NEVER"/>
+                        <ColumnConstraints minWidth="180" prefWidth="300" maxWidth="420" hgrow="ALWAYS"/>
                     </columnConstraints>
                 </GridPane>
             </ScrollPane>
