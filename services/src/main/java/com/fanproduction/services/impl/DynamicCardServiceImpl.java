@@ -29,9 +29,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -165,6 +168,7 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         MarkingRule rule = version.getMarkingRuleJson();
 
         validateTemplateContent(fields, rule);
+        validateReadOnlyFields(card, fields, values);
         validateRequiredFields(values, fields);
 
         String oldMarking = card.getFullMarking();
@@ -295,6 +299,80 @@ public class DynamicCardServiceImpl implements DynamicCardService {
     private boolean isFieldVisible(FieldDefinition field, Map<String, Object> values) {
         return field.visibleIf() == null || markingEngine.evaluateCondition(field.visibleIf(), values);
     }
+    /**
+     * US10.9: серверная защита полей с {@code readOnly=true}.
+     * <p>
+     * Через API нельзя изменить значение такого поля: допустимо только
+     * прислать прежнее значение (штатное сохранение формы GUI) или не
+     * присылать его, если оно и раньше было пустым. Попытка изменить или
+     * очистить поле отклоняется с перечнем нарушений.
+     */
+    private void validateReadOnlyFields(DynamicCardEntity card,
+                                        List<FieldDefinition> fields,
+                                        Map<String, Object> values) {
+        Map<String, Object> safeValues = values != null ? values : Map.of();
+        Map<String, Object> storedDynamic = card.getDynamicFields() != null
+                ? card.getDynamicFields()
+                : Map.of();
+
+        List<String> violations = new ArrayList<>();
+        for (FieldDefinition field : fields) {
+            if (!Boolean.TRUE.equals(field.readOnly())) {
+                continue;
+            }
+            Object incoming = safeValues.get(field.key());
+            Object current = readStoredValue(card, storedDynamic, field.key());
+            if (!isSameValue(current, incoming)) {
+                String label = field.label();
+                violations.add(label != null && !label.isBlank()
+                        ? "«" + label + "» (" + field.key() + ")"
+                        : field.key());
+            }
+        }
+
+        if (!violations.isEmpty()) {
+            throw new DynamicCardCreationException(
+                    "Нельзя изменить поля только для чтения: " + String.join(", ", violations));
+        }
+    }
+
+    /** Текущее значение поля карточки: системная колонка или dynamicFields. */
+    private Object readStoredValue(DynamicCardEntity card,
+                                   Map<String, Object> dynamicFields,
+                                   String key) {
+        if (SYSTEM_FIELDS.contains(key)) {
+            try {
+                Field field = DynamicCardEntity.class.getDeclaredField(key);
+                field.setAccessible(true);
+                return field.get(card);
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+        return dynamicFields.get(key);
+    }
+
+    /**
+     * Сравнение значений без ложных отличий: числа сравниваются по значению
+     * ({@code 5} и {@code 5.0} равны), строки — без крайних пробелов.
+     */
+    private boolean isSameValue(Object current, Object incoming) {
+        if (current == null || incoming == null) {
+            return current == null && incoming == null;
+        }
+        if (current instanceof Number a && incoming instanceof Number b) {
+            try {
+                return new BigDecimal(a.toString()).compareTo(new BigDecimal(b.toString())) == 0;
+            } catch (NumberFormatException ignored) {
+                // необычное числовое представление — сравниваем как есть
+            }
+        }
+        if (current instanceof String a && incoming instanceof String b) {
+            return a.trim().equals(b.trim());
+        }
+        return Objects.equals(current, incoming);
+    }
+
     /** Проверка обязательных полей; package-private для тестов (US10.7.5d). */
     void validateRequiredFields(Map<String, Object> values, List<FieldDefinition> fields) {
         if (values == null) values = Map.of();
