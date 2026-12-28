@@ -1,0 +1,72 @@
+# FanProductionManager — состояние проекта (handoff)
+
+Обновлено: 2026-12-28. Читать первым в новом чате.
+
+## Где мы
+
+- Основная ветка: `v2-constructor`. Рабочая: `US10.9-finish` (после merge PR #117 `US10.7c-dsl → v2-constructor`, commit `70f233f`).
+- US10.7 (DSL 2.0 + хвост) и крупный кусок US10.9 смёржены. US10.9 **не закрыт**.
+- Репозиторий пользователя: `C:\Users\Admin\IdeaProjects\fan-production-manager`.
+- Копия агента: `C:\Users\Admin\Documents\deepseek-harness\default-workspace\fan-production-manager` (на момент handoff — ветка `US10.7c-dsl`, tip `a34d5e3`; перед работой синхронизировать с `US10.9-finish`).
+- GitHub: `Luchnik1984/fan-production-manager`.
+
+## Стек и правила работы
+
+- Java 17, Spring Boot 3.5.11, JavaFX 17, PostgreSQL 15, Maven multi-module, Flyway, JWT, POI/docx4j/OpenPDF/Batik/jdwg.
+- Модули: `core`, `product-template`, `repositories`, `services`, `journal`, `documents`, `api`, `gui`. Направление зависимостей: api → services/journal/documents; journal → core/product-template/repositories/services; documents → core/product-template/journal; services → core/repositories/product-template; gui → core/product-template (только DTO); обратные запрещены.
+- Пользователь говорит по-русски. **Всегда полные пути** к файлам. **Сначала план и согласование, потом код**. Не «готово», пока не собрано/не проверено. После правок — ритуал: copy файлов по полным путям → `mvn clean install` → перезапуск API/GUI → `git add -A && git commit && git push`.
+- Сборка: `mvn clean install -DargLine=-Djdk.attach.allowAttachSelf=true`. Maven repo агента: `-Dmaven.repo.local=...\default-workspace\.m2repo`.
+- После изменения любой миграции V*.sql: `docker-compose down -v && docker-compose up -d`, запуск API (Flyway), потом GUI. Данные тестовые.
+- Изменять существующие миграции можно (так делаем), но только с пересозданием БД.
+- Ветки/релизы: новые US — в новой ветке, PR → `v2-constructor`, напоминать пользователю про merge на логических вехах.
+
+## Что сделано (смержено в v2-constructor)
+
+- **DSL 2.0** — инфикс `+ - * /`, `&`, `= <> > < >= <=`, `?:`, `PAD`, `FIELD('ключ')`, словари `{...}`, `sys.*` в правилах маркировки. Старый parser/AST удалён (10 файлов), `FormulaEngine` только DSL: `evaluateToString`, `evaluateFieldDefinition`. Тесты переведены, документация `docs/dsl-2.0-spec.md` — только DSL 2.0.
+- **Системные поля карточки:** `name` — системное поле формы для всех типов (в новой карточке default = наименование типа; пустое сохраняется пустым; в списке название = `name → наименование типа (productTypeName) → маркировка`). `fullMarking` — системное, обязательное, вычисляется правилом. `code` — системное, но **в форме создания/редактирования его нет**, только в просмотре. `name`/`fullMarking` убраны из пресетов V24/V26.
+- **readOnly:** галочка «Неизменяемое (только чтение)» в конструкторе полей (модель `FieldDefinition.readOnly`, DTO, FieldEditDialog, FieldControlFactory блокирует контролы всех типов). COMPUTED и pullFrom-поля читаются только. **Серверной защиты от записи readOnly через API нет — запланировано.**
+- **Ключи:** проверка формата/системных/дубликата на лету в FieldEditDialog, блокировка «ОК» при ошибке; автогенерация ключа транслитерацией из наименования; серверная проверка ключей.
+- **Формулы:** `sys.typeCode/typeName/seriesName/speciesName/templateName` подставляются в GUI-предпросмотр вычисляемых полей; отдельный «Конструктор формулы» (дерево полей с группами, вставка FIELD, операторы/функции, живой результат с подстановкой подписей в «уголках», ошибки). Проверка само-ссылки, неизвестных ключей, циклов A→B→A (клиент + сервер). «ОК» при ошибке показывает окно «Ошибка формулы», не закрывается.
+- **Функции DSL (реестр DslFunctions):** PAD, CONCAT, ADD, SUBTRACT, MULTIPLY, DIVIDE, ROUND(x) (унарный), FLOOR, CEIL, UPPER, LOWER, TRIM, FORMAT_NUMBER, IF, EQUALS, NOT_EQUALS, GREATER, LESS, AND, OR, NOT, EMPTY, NOT_EMPTY, DEFAULT, COALESCE (+ специальный FIELD). **MAP в реестре нет.** Тесты справки guard-ят расхождение.
+- **Вентилятор:** мотор-колесо (`motorWheel`, pullFrom mw*), скрытые mw* сохраняются и загружаются (ProductCardMapper раскладывает dynamicFields + name), `wheelCode` = FC/BC & mwSize, `motorCode`, `mwheelMarking`, «Восстановить маркировку» использует mw* (pulledValues), список/сохранение имени, «Серия» разблокирована (удалён старый хардкод setEditable(false)). Запятая в DOUBLE сохраняется (`6,3`).
+- **V24 пресет:** радиальное колесо — `wheelCode` теперь COMPUTED `FIELD('bladeMod')`; в JSON-строке SQL кавычка экранирована `\u0027`. Значения читаются.
+- **Справка Help Center:** `gui\src\main\resources\help\*.md` (front matter: id,title,parent,order,admin) + `index.txt`; `gui\...\help\HelpCenter.java` — немодальное окно, дерево, поиск, ID-адресация, отрисовка Markdown-подмножества (рубрики `#`, `####`, списки `- `, `**жирный**`, `` `код` ``, `---`-разделитель, ссылки `[текст](help:id)`), темы admin-раздела «Конструктор шаблонов» помечены «Только администратор». Кнопки: меню Справка → Справочник, конструктор шаблонов, «?» у свойств FieldEditDialog, кнопки в редакторе правила/условия/конструкторе формулы. Старый `DslReferenceDialog/Content` удалён. Темы: все типы полей (TEXT/NUMBER/…/COMPUTED), свойства поля, onSelect, pullFrom, visibleIf, requiredIf, операторы, функции, правило маркировки + подтемы Литерал/Разделитель/Поле/Условие, жизненный цикл версий (DRAFT→PUBLISHED→LEGACY→DEPRECATED→ARCHIVED и обратные переходы). Тесты: `HelpContentIntegrityTest`, `HelpFunctionsCoverageTest`.
+- **GroupedFieldPicker** — выбор поля в ConditionEditor (visibleIf/requiredIf/условие правила) и FieldBlockEditDialog («+ Поле»): MenuButton с группами-подменю; группы свёрнуты; «Поле шаблона / Системные / Вычисляемые». Единая группа «Системные» только с `sys.*`; старые ключи `typeDesignation…` из каталога удалены.
+- **Предпросмотр условия:** при открытии существующего условия — только поле условия; sys.* подставляются из default шаблона (fanType→sys.typeCode/typeName, series→sys.seriesName). Ограничение: для нового условия/после смены поля список не перестраивается.
+- **Предпросмотр шаблона** (`TemplatePreviewView.fxml` + `TemplatePreviewController`): колонка подписей 250px с переносом, левая панель maxWidth 700, divider 0.45. (Не путать с `PreviewPanel` — он в диалоге условия.)
+
+## Очередь US10.9-finish (в этом порядке)
+
+1. **Серверная защита readOnly** — запрет изменять readOnly-поля через API (сейчас блокировка только в GUI).
+2. **Безопасное удаление шаблона/версии** — запрет удаления используемой версии/шаблона при наличии карточек, архивирование (ARCHIVED), открытие карточек в режиме чтения при недоступной версии.
+3. **source/defaultFrom** в метаданных поля (default из sys.*, режимы initial/live), затем убрать дубли `fanType`/`series` в вентиляторе (перевести маркировку на `sys.*`) с golden-тестами; затем колёса на `sys.*`.
+4. **quantityFrom** (убрать соглашение `*ComponentId → *Count`).
+5. Рефакторинг: общая фабрика форм, вынос логики из CardFormController, чистка FieldMetadataService (хардкод только MOTOR/MOTOR_WHEEL), единая валидация, удалить RoleNames.
+6. Мелочи: удалить диагностические логи (`[SAVE]`, `[PULL]`, `[SELECT]`, `[QTY]`, `[REFRESH]`, `[COMPUTED]`, `[WRITE]`), поиск в списках полей, динамический фильтр предпросмотра условия, оставшиеся «?»/справка.
+
+## После US10.9 (согласованный общий порядок)
+
+- **US10.8** — деревья компонентов и материалов (разделы → категории → классы, контекстное меню, поиск, перетаскивание).
+- **US10.10** — гибкая иерархия без `No_species`: раздел → тип → (вид необязательно) → (серия) → шаблон, хранение по parent_id, уникальность в пределах родителя, миграция. **Обязательно до US11.**
+- **BOM** → **US11 Журнал изготовления** (`docs/US11-plan.md`) → **US12 ТЗ/документооборот** (`docs/US12-plan.md`) → **US15 merge rowspan** → **US13 паспорт/этикетки/шильдики** (`docs/US13-plan.md`).
+
+## Известные ограничения / не сделано
+
+- `sys.templateName` в живом результате конструктора формулы показывается как `«Имя шаблона»` (реальное имя шаблона не передаётся из TemplateEditorController).
+- В пресетах пунктуация оформлена LITERAL-блоками вместо SEPARATOR (функционально одинаково; миграция не сделана).
+- `mwheelMarking` — COMPUTED-копия `mwFullMarking` (витринное дублирование значения).
+- `mwheelMarking`/`wheelCode`/`motorCode` в вентиляторе дублируют логику хардкод-расчёта мотор-колеса (план — вынести в один источник).
+- В справке: `PreviewPanel` (общий) подписи с переносом; в TemplatePreviewView отдельная разметка. Часть тем — краткая, скриншотов нет.
+
+## Полезные команды
+
+```
+cd C:\Users\Admin\IdeaProjects\fan-production-manager
+mvn clean install
+mvn -pl api spring-boot:run
+docker-compose down -v ; docker-compose up -d
+```
+
+- Статус: `git status`, ветка: `git branch --show-current`, последний коммит: `git log --oneline -1`.
+- Планы: `docs/US10.7-remaining-plan.md`, `docs/US11-plan.md`, `docs/US12-plan.md`, `docs/US13-plan.md`, `docs/dsl-2.0-spec.md`.
+- Справка: `gui\src\main\resources\help\` (Markdown, один источник истины).
