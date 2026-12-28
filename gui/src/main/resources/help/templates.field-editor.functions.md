@@ -10,10 +10,10 @@ admin: false
 
 ### АРИФМЕТИКА
 
-- ADD(a, b) — сложить; ADD(2, 3) → 5. Дублирует оператор [+](help:templates.field-editor.operators).
-- SUBTRACT(a, b) — вычесть; SUBTRACT(5, 2) → 3. Дублирует оператор [-](help:templates.field-editor.operators).
-- MULTIPLY(a, b) — умножить; MULTIPLY(4, 3) → 12. Дублирует оператор [*](help:templates.field-editor.operators).
-- DIVIDE(a, b) — разделить; DIVIDE(FIELD('wheelSize'), 10) → 28 при 280. Дублирует оператор [/](help:templates.field-editor.operators).
+- ADD(a, b) — сложить; ADD(2, 3) → 5. Дублирует оператор [+](help:templates.field-editor.operators)
+- SUBTRACT(a, b) — вычесть; SUBTRACT(5, 2) → 3. Дублирует оператор [-](help:templates.field-editor.operators)
+- MULTIPLY(a, b) — умножить; MULTIPLY(4, 3) → 12. Дублирует оператор [*](help:templates.field-editor.operators)
+- DIVIDE(a, b) — разделить; DIVIDE(FIELD('wheelSize'), 10) → 28 при 280. Дублирует оператор [/](help:templates.field-editor.operators)
 - FLOOR(x) — округлить вниз; FLOOR(6.7) → 6
 - CEIL(x) — округлить вверх; CEIL(6.1) → 7
 - ROUND(x) — округлить до целого (как Math.rint); ROUND(6.7) → 7, ROUND(6.3) → 6
@@ -30,11 +30,11 @@ admin: false
 
 ### УСЛОВИЕ, СРАВНЕНИЕ, ЛОГИКА
 
-- IF(условие, да, нет) — если…то…иначе; IF(FIELD('soundproof'), '-Sh', ''). Дублирует оператор [?:](help:templates.field-editor.operators).
-- EQUALS(a, b) — равно; EQUALS('AC','AC') → true. Дублирует оператор [=](help:templates.field-editor.operators).
-- NOT_EQUALS(a, b) — не равно; NOT_EQUALS(1, 2) → true. Дублирует оператор [<>](help:templates.field-editor.operators).
-- GREATER(a, b) — больше; GREATER(280, 100) → true. Дублирует оператор [>](help:templates.field-editor.operators).
-- LESS(a, b) — меньше; LESS(5, 3) → false. Дублирует оператор [<](help:templates.field-editor.operators).
+- IF(условие, да, нет) — если…то…иначе; IF(FIELD('soundproof'), '-Sh', ''). Дублирует оператор [?:](help:templates.field-editor.operators)
+- EQUALS(a, b) — равно; EQUALS('AC','AC') → true. Дублирует оператор [=](help:templates.field-editor.operators)
+- NOT_EQUALS(a, b) — не равно; NOT_EQUALS(1, 2) → true. Дублирует оператор [<>](help:templates.field-editor.operators)
+- GREATER(a, b) — больше; GREATER(280, 100) → true. Дублирует оператор [>](help:templates.field-editor.operators)
+- LESS(a, b) — меньше; LESS(5, 3) → false. Дублирует оператор [<](help:templates.field-editor.operators)
 - AND(a, b), OR(a, b), NOT(a) — логика; AND(true, false) → false
 - EMPTY(x)/NOT_EMPTY(x) — пусто ли значение
 --- 
