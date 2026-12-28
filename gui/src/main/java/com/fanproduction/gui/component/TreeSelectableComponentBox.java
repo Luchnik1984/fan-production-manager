@@ -72,8 +72,9 @@ public class TreeSelectableComponentBox {
     }
 
     public void setSelectedDisplayName(String displayName) {
-        selectedLabel.setText(displayName);
-        selectedLabel.setVisible(true);
+        // US10.8: подпись у кнопки не показываем — значение видно в поле карточки
+        selectedLabel.setVisible(false);
+        selectedLabel.setManaged(false);
         selectedLabel.setManaged(true);
     }
 

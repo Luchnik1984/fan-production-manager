@@ -21,7 +21,6 @@ public class ProductCardRequest {
     /**
      * Наименование продукции
      */
-    @NotBlank(message = "Наименование обязательно")
     private String name;
 
     /**

@@ -15,6 +15,12 @@ import java.util.Map;
 @Component
 public class ProductCardMapper {
 
+    private final com.fanproduction.template.repository.ProductTypeRepository productTypeRepository;
+
+    public ProductCardMapper(com.fanproduction.template.repository.ProductTypeRepository productTypeRepository) {
+        this.productTypeRepository = productTypeRepository;
+    }
+
     /**
      * Преобразует сущность карточки в DTO с динамическими полями
      */
@@ -48,6 +54,16 @@ public class ProductCardMapper {
                 field.setAccessible(true);
                 try {
                     Object value = field.get(card);
+                    // US10.9: динамические поля карточки раскладываем по ключам,
+                    // иначе motorWheel, mw* и другие не возвращаются при открытии
+                    if ("dynamicFields".equals(field.getName()) && value instanceof Map<?, ?> dynamic) {
+                        dynamic.forEach((k, v) -> {
+                            if (k != null && v != null) {
+                                fields.put(String.valueOf(k), v);
+                            }
+                        });
+                        continue;
+                    }
                     if (value != null) {
                         fields.put(field.getName(), value);
                     }
@@ -56,6 +72,18 @@ public class ProductCardMapper {
                 }
             }
             clazz = clazz.getSuperclass();
+        }
+
+        // US10.9: наименование типа продукции для строки списка
+        if (card instanceof com.fanproduction.core.entity.product.DynamicCardEntity dynamicCard
+                && dynamicCard.getProductTypeId() != null && productTypeRepository != null) {
+            productTypeRepository.findById(dynamicCard.getProductTypeId())
+                    .ifPresent(type -> fields.put("productTypeName", type.getName()));
+        }
+
+        // US10.9: name лежит в BaseProductCard, который не обходим рефлексией
+        if (card.getName() != null) {
+            fields.putIfAbsent("name", card.getName());
         }
 
         return fields;

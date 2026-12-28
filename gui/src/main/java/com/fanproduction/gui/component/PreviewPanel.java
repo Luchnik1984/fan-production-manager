@@ -83,14 +83,23 @@ public class PreviewPanel extends VBox {
         Label titleLabel = new Label(title);
         titleLabel.setStyle("-fx-font-weight: bold;");
 
+        setMinWidth(360);
         valuesGrid.setHgap(10);
         valuesGrid.setVgap(6);
         valuesGrid.setPadding(new Insets(5, 0, 5, 0));
+        javafx.scene.layout.ColumnConstraints labelCol = new javafx.scene.layout.ColumnConstraints();
+        labelCol.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        labelCol.setPrefWidth(210);
+        labelCol.setHgrow(javafx.scene.layout.Priority.NEVER);
+        javafx.scene.layout.ColumnConstraints valueCol = new javafx.scene.layout.ColumnConstraints();
+        valueCol.setMinWidth(120);
+        valueCol.setHgrow(javafx.scene.layout.Priority.ALWAYS);
+        valuesGrid.getColumnConstraints().addAll(labelCol, valueCol);
 
         buildValuesGrid(templateFields);
 
         ScrollPane valuesScroll = new ScrollPane(valuesGrid);
-        valuesScroll.setFitToWidth(true);
+        valuesScroll.setFitToWidth(true); // US10.9: подписи переносятся в своей колонке
         valuesScroll.setPrefHeight(140);
         valuesScroll.setStyle("-fx-background-color: transparent;");
 
@@ -127,11 +136,15 @@ public class PreviewPanel extends VBox {
 
         int row = 0;
         for (FieldDefinitionDto field : fieldsForValues) {
-            Label lbl = new Label(field.getLabel() + " (" + field.getKey() + "):");
+            Label lbl = new Label(field.getLabel() + ":");
+            lbl.setTooltip(new javafx.scene.control.Tooltip(field.getKey()));
+            lbl.setWrapText(true);
+            lbl.setPrefWidth(210);
             lbl.setStyle("-fx-font-size: 11px;");
             TextField tf = new TextField();
             tf.setPromptText("тестовое значение");
             tf.setPrefWidth(200);
+            tf.setMaxWidth(Double.MAX_VALUE);
             tf.setUserData(field.getKey());
             valuesGrid.add(lbl, 0, row);
             valuesGrid.add(tf, 1, row);

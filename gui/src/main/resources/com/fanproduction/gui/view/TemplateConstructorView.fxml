@@ -12,6 +12,7 @@
         <Button fx:id="createByPresetButton" text="🧩 Новое изделие по пресету" onAction="#handleCreateByPreset"/>
         <Separator/>
         <Button fx:id="refreshButton" text="🔄 Обновить" onAction="#handleRefresh"/>
+    <Button fx:id="helpButton" text="📖 Справочник" onAction="#handleOpenHelp"/>
         <Region HBox.hgrow="ALWAYS"/>
         <Label fx:id="statusLabel" text="Загрузка…" style="-fx-text-fill: #667;"/>
     </ToolBar>

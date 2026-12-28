@@ -83,4 +83,7 @@ public class FieldDefinitionDto {
 
     /** Группа (секция) формы: «Основные», «Электрика», «Исполнение». */
     private String group;
+
+    /** US10.9: поле нельзя изменять в карточке. */
+    private Boolean readOnly;
 }

@@ -42,7 +42,7 @@ public class ConditionEditor extends VBox {
     private static final List<String> OPERATORS = List.of(
             "EQUALS", "NOT_EQUALS", "NOT_EMPTY", "EMPTY", "IN");
 
-    private final ComboBox<String> fieldCombo = new ComboBox<>();
+    private final GroupedFieldPicker fieldCombo = new GroupedFieldPicker("Имя поля шаблона");
     private final ComboBox<String> operatorCombo = new ComboBox<>();
     private final TextField valueField = new TextField();
 
@@ -61,11 +61,8 @@ public class ConditionEditor extends VBox {
         grid.setVgap(6);
 
         // fieldCombo
-        fieldCombo.setItems(FXCollections.observableArrayList(
-                FieldKeysCatalog.collect(templateFields)));
+        fieldCombo.setOptions(FieldKeysCatalog.options(templateFields));
         fieldCombo.setPrefWidth(fieldWidth);
-        fieldCombo.setEditable(false);
-        fieldCombo.setPromptText("Имя поля шаблона");
 
         // operatorCombo
         operatorCombo.getItems().setAll(OPERATORS);
@@ -123,7 +120,7 @@ public class ConditionEditor extends VBox {
 
     public void setCondition(ConditionDto condition) {
         if (condition == null) return;
-        fieldCombo.setValue(condition.getField());
+        fieldCombo.selectByKey(condition.getField());
         operatorCombo.setValue(condition.getOperator());
         if (condition.getValue() != null) {
             valueField.setText(String.valueOf(condition.getValue()));
@@ -135,7 +132,8 @@ public class ConditionEditor extends VBox {
     }
 
     public ConditionDto getCondition() {
-        String field = fieldCombo.getValue();
+        com.fanproduction.gui.util.FieldKeyOption selectedField = fieldCombo.getValue();
+        String field = selectedField == null ? null : selectedField.key();
         String operator = operatorCombo.getValue();
         if (field == null || field.isBlank() || operator == null || operator.isBlank()) {
             return null;
@@ -166,7 +164,8 @@ public class ConditionEditor extends VBox {
      * Пустое условие (все три контрола пусты) — не ошибка (условие отсутствует).
      */
     public String validate() {
-        String field = fieldCombo.getValue();
+        com.fanproduction.gui.util.FieldKeyOption selectedField = fieldCombo.getValue();
+        String field = selectedField == null ? null : selectedField.key();
         String operator = operatorCombo.getValue();
         String valueText = valueField.getText() != null ? valueField.getText().trim() : "";
 
@@ -195,7 +194,7 @@ public class ConditionEditor extends VBox {
     }
 
     public void clear() {
-        resetCombo(fieldCombo);
+        fieldCombo.clearSelection();
         resetCombo(operatorCombo);
         valueField.clear();
     }

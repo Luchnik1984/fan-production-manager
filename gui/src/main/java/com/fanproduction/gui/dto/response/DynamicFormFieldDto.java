@@ -39,4 +39,7 @@ public class DynamicFormFieldDto {
     private String formula;
     /** Группа (секция) формы; null = «Основные». */
     private String group;
+
+    /** US10.9: поле только для чтения (задаётся в конструкторе полей). */
+    private Boolean readOnly;
 }

@@ -142,7 +142,8 @@ public class DynamicFormBuilderImpl implements DynamicFormBuilder {
                 def.requiredIf(),
                 def.onSelect(),
                 def.formula(),
-                def.groupOrDefault()
+                def.groupOrDefault(),
+                def.readOnly()
         );
     }
 }

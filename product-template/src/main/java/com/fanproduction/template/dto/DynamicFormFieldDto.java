@@ -38,6 +38,8 @@ public record DynamicFormFieldDto(
          * Группа (секция) формы; никогда не {@code null} — поля без группы
          * попадают в «Основные».
          */
-        String group
+        String group,
+        /** US10.9: поле только для чтения. */
+        Boolean readOnly
 ) {
 }

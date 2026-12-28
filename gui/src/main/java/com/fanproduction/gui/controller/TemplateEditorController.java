@@ -443,6 +443,7 @@ public class TemplateEditorController {
         dto.setDisplayOrder(src.getDisplayOrder());
         dto.setFormula(src.getFormula());
         dto.setGroup(src.getGroup());
+        dto.setReadOnly(src.getReadOnly());
         return dto;
     }
 }

@@ -211,18 +211,22 @@ public class CatalogController {
         String cardType = dto.getCardType();
         Map<String, Object> fields = dto.getFields();
 
-        // FAN: используем fanType (имя типа из шаблона) + fullMarking
+        // US10.9: единая строка «Наименование + полная маркировка»;
+        // fanType как префикс не используется
         if ("DYNAMIC".equals(cardType)) {
-            String fanType = fields != null ? (String) fields.get("fanType") : null;
             String fullMarking = fields != null ? (String) fields.get("fullMarking") : null;
-
-            if (fullMarking != null && !fullMarking.isEmpty()) {
-                if (fanType != null && !fanType.isEmpty()) {
-                    return fanType + " " + fullMarking;
-                }
-                return "Вентилятор " + fullMarking;
+            String name = dto.getName();
+            if (name == null || name.isBlank() || name.equals(fullMarking)) {
+                Object typeName = fields != null ? fields.get("productTypeName") : null;
+                name = typeName != null ? String.valueOf(typeName) : null;
             }
-            return dto.getName() != null ? dto.getName() : "Вентилятор";
+            if (fullMarking == null || fullMarking.isEmpty()) {
+                return name != null ? name : "";
+            }
+            if (name != null && !name.isBlank()) {
+                return name + " " + fullMarking;
+            }
+            return fullMarking;
         }
 
         // Получаем displayName из enum

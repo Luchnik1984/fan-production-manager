@@ -13,6 +13,7 @@
                 <MenuItem text="Выход" onAction="#handleExit" />
             </Menu>
             <Menu text="Справка">
+                <MenuItem text="📖 Справочник" onAction="#handleOpenHelp" />
                 <MenuItem text="О программе" onAction="#handleAbout" />
             </Menu>
         </MenuBar>

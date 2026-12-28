@@ -134,6 +134,9 @@ public class TemplatePreviewController {
             Label label = new Label((field.getLabel() != null ? field.getLabel() : field.getKey())
                     + (field.isRequired() ? " *" : ":"));
             label.setStyle("-fx-font-weight: bold;");
+            label.setWrapText(true);
+            label.setPrefWidth(250);
+            label.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
 
             Node control = createControl(field);
             fieldControls.put(field.getKey(), control);

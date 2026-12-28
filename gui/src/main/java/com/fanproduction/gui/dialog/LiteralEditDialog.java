@@ -34,7 +34,9 @@ public class LiteralEditDialog {
         int row = 0;
 
         valueField.setPromptText("Например: «VRK-PatAIR»");
-        grid.add(new Label("Значение:*"), 0, row);
+        Label valueLabel = new Label("Значение:*");
+        valueLabel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        grid.add(valueLabel, 0, row);
         grid.add(valueField, 1, row++);
 
         Label hint = new Label(
