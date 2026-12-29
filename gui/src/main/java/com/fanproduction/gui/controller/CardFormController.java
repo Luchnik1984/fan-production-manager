@@ -400,8 +400,19 @@ public class CardFormController {
             Label label = new Label(field.getLabel() + (field.isRequired() ? " *" : ":"));
             label.setStyle("-fx-font-weight: bold;");
 
-            Node control = createControlForField(field,
-                    existingCard != null ? existingCard.getFields().get(field.getName()) : null);
+            Object fieldExistingValue = existingCard != null ? existingCard.getFields().get(field.getName()) : null;
+            // US10.9: defaultFrom — начальное значение новой карточки из sys.* (только INITIAL)
+            if (existingCard == null && field.getDefaultFrom() != null && fanFormMetadata != null) {
+                switch (field.getDefaultFrom()) {
+                    case "sys.typeCode" -> fieldExistingValue = fanFormMetadata.getTypeDesignation();
+                    case "sys.typeName" -> fieldExistingValue = fanFormMetadata.getTypeName();
+                    case "sys.seriesName" -> fieldExistingValue = fanFormMetadata.getSeriesName();
+                    case "sys.speciesName" -> fieldExistingValue = fanFormMetadata.getSpeciesName();
+                    case "sys.templateName" -> fieldExistingValue = fanFormMetadata.getTemplateName();
+                    default -> { }
+                }
+            }
+            Node control = createControlForField(field, fieldExistingValue);
 
             // Контейнер для поля и подсказки
             VBox fieldContainer = new VBox(2);

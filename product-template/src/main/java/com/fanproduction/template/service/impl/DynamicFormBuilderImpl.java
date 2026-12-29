@@ -143,7 +143,8 @@ public class DynamicFormBuilderImpl implements DynamicFormBuilder {
                 def.onSelect(),
                 def.formula(),
                 def.groupOrDefault(),
-                def.readOnly()
+                def.readOnly(),
+                def.defaultFrom()
         );
     }
 }

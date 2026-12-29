@@ -83,6 +83,34 @@ public class DynamicCardServiceImpl implements DynamicCardService {
      *
      * @return ID типа продукции или {@code null}, если цепочка не полная
      */
+    /** US10.9: defaultFrom (INITIAL) — только для отсутствующих ключей; явно присланное значение (в т.ч. пустое) не трогаем. */
+    private Map<String, Object> applyDefaultFrom(List<FieldDefinition> fields,
+                                                 Map<String, Object> values,
+                                                 ProductTemplate template) {
+        Map<String, Object> result = new HashMap<>(values != null ? values : Map.of());
+        if (fields == null) return result;
+        Long productTypeId = resolveProductTypeId(template);
+        com.fanproduction.template.entity.ProductType type = productTypeId != null
+                ? productTypeRepository.findById(productTypeId).orElse(null) : null;
+        com.fanproduction.template.entity.ProductSeries series = template.getSeriesId() != null
+                ? productSeriesRepository.findById(template.getSeriesId()).orElse(null) : null;
+        com.fanproduction.template.entity.ProductSpecies species = series != null && series.getSpeciesId() != null
+                ? productSpeciesRepository.findById(series.getSpeciesId()).orElse(null) : null;
+        for (FieldDefinition f : fields) {
+            if (f.defaultFrom() == null || result.containsKey(f.key())) continue;
+            String value = switch (f.defaultFrom()) {
+                case "sys.typeCode" -> type != null ? type.getDesignation() : null;
+                case "sys.typeName" -> type != null ? type.getName() : null;
+                case "sys.seriesName" -> series != null ? series.getName() : null;
+                case "sys.speciesName" -> species != null ? species.getName() : null;
+                case "sys.templateName" -> template.getName();
+                default -> null;
+            };
+            if (value != null) result.put(f.key(), value);
+        }
+        return result;
+    }
+
     /** US10.9: имя карточки по умолчанию — наименование типа продукции. */
     private String defaultNameFor(Long productTypeId, ProductTemplate template) {
         if (productTypeId != null) {
@@ -121,7 +149,9 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         MarkingRule rule = version.getMarkingRuleJson();
 
         validateTemplateContent(fields, rule);
-        validateRequiredFields(values, fields);
+        // US10.9: defaultFrom — подставить sys.*-значение для отсутствующих ключей новой карточки
+        Map<String, Object> effectiveValues = applyDefaultFrom(fields, values, template);
+        validateRequiredFields(effectiveValues, fields);
 
         DynamicCardEntity card = new DynamicCardEntity();
         card.setCardType("DYNAMIC");
@@ -131,9 +161,9 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         card.setCreatedBy(createdBy);
 
         card.setProductTypeId(resolveProductTypeId(template));
-        applyValuesToCard(card, values, defaultNameFor(card.getProductTypeId(), template));
+        applyValuesToCard(card, effectiveValues, defaultNameFor(card.getProductTypeId(), template));
 
-        String marking = computeMarking(card, rule, fields, values, templateVersionId);
+        String marking = computeMarking(card, rule, fields, effectiveValues, templateVersionId);
         ensureMarkingUnique(marking, null);
 
         card.setFullMarking(marking);

@@ -644,6 +644,7 @@ public class FieldMetadataService {
         target.setType(mapFieldType(source.getType()));
         target.setRequired(source.isRequired());
         target.setDefaultValue(source.getDefaultValue());
+        target.setDefaultFrom(source.getDefaultFrom());
 
         if (source.getOptions() != null) {
             target.setOptions(source.getOptions().toArray(new String[0]));

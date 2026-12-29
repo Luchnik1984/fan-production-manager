@@ -40,7 +40,9 @@ public record FieldDefinition(
          */
         String group,
         /** US10.9: поле нельзя изменять в карточке (только чтение). */
-        Boolean readOnly
+        Boolean readOnly,
+        /** US10.9: источник значения по умолчанию при создании карточки (sys.typeCode, sys.seriesName, ...). */
+        String defaultFrom
 ) {
 
     /**
@@ -65,7 +67,7 @@ public record FieldDefinition(
                            String formula) {
         this(key, label, type, required, defaultValue, options, hint, referenceType,
                 targetFieldName, role, addToProduct, pullFrom, visibleIf, requiredIf,
-                onSelect, displayOrder, formula, null, null);
+                onSelect, displayOrder, formula, null, null, null);
     }
 
     /**
@@ -79,7 +81,19 @@ public record FieldDefinition(
                            Integer displayOrder, String formula, String group) {
         this(key, label, type, required, defaultValue, options, hint, referenceType,
                 targetFieldName, role, addToProduct, pullFrom, visibleIf, requiredIf,
-                onSelect, displayOrder, formula, group, null);
+                onSelect, displayOrder, formula, group, null, null);
+    }
+
+    /** Совместимость: старый канонический конструктор с readOnly (без defaultFrom). */
+    public FieldDefinition(String key, String label, FieldType type, boolean required,
+                           String defaultValue, List<String> options, String hint,
+                           String referenceType, String targetFieldName, String role,
+                           Boolean addToProduct, Map<String, String> pullFrom,
+                           Condition visibleIf, Condition requiredIf, OnSelectAction onSelect,
+                           Integer displayOrder, String formula, String group, Boolean readOnly) {
+        this(key, label, type, required, defaultValue, options, hint, referenceType,
+                targetFieldName, role, addToProduct, pullFrom, visibleIf, requiredIf,
+                onSelect, displayOrder, formula, group, readOnly, null);
     }
 
     /**
