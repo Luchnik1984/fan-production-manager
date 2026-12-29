@@ -13,6 +13,7 @@ import com.fanproduction.template.model.MarkingRule;
 import com.fanproduction.template.repository.ProductTemplateRepository;
 import com.fanproduction.template.repository.ProductTemplateVersionRepository;
 import com.fanproduction.template.service.ProductTemplateService;
+import com.fanproduction.template.service.TemplateUsageGuard;
 import com.fanproduction.template.service.TemplateValidationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,6 +53,15 @@ public class ProductTemplateServiceImpl implements ProductTemplateService {
     private final ProductTemplateVersionRepository productTemplateVersionRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final TemplateValidationService templateValidationService;
+
+    /** US10.9-finish: проверка использования карточек при удалении (реализация в services). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TemplateUsageGuard usageGuard;
+
+    /** Для тестов/ручной подстановки порта. */
+    public void setUsageGuard(TemplateUsageGuard usageGuard) {
+        this.usageGuard = usageGuard;
+    }
 
     // ==========================================================
     // TEMPLATE
@@ -199,6 +209,27 @@ public class ProductTemplateServiceImpl implements ProductTemplateService {
     @Transactional
     public void deleteTemplate(Long id, String deletedBy) {
         ProductTemplate template = findTemplateOrThrow(id);
+
+        // US10.9-finish: нельзя удалить шаблон, на версии которого есть карточки
+        if (usageGuard != null) {
+            long cards = usageGuard.countCardsByTemplate(id);
+            if (cards > 0) {
+                throw new TemplateValidationException(
+                        "Нельзя удалить шаблон '" + template.getName() + "': по его версиям создано карточек: " + cards);
+            }
+        }
+        // Удалять можно только шаблон, у которого нет не-DRAFT версий
+        List<ProductTemplateVersion> templateVersions =
+                productTemplateVersionRepository.findByTemplateIdOrderByVersionDesc(id);
+        long nonDraft = templateVersions.stream()
+                .filter(v -> v.getStatus() != TemplateStatus.DRAFT)
+                .count();
+        if (nonDraft > 0) {
+            throw new TemplateValidationException(
+                    "Нельзя удалить шаблон '" + template.getName()
+                            + "': есть опубликованные версии (" + nonDraft
+                            + "). Сначала переведите версии в архив.");
+        }
         productTemplateRepository.delete(template);
         publishAudit(deletedBy, AuditAction.TEMPLATE_DELETE,
                 "Удалён шаблон: '" + template.getName() + "' (ID=" + id + ")");
@@ -530,6 +561,14 @@ public class ProductTemplateServiceImpl implements ProductTemplateService {
             throw new TemplateValidationException("Нельзя удалить текущую опубликованную версию");
         }
 
+        // US10.9-finish: нельзя удалить версию, по которой созданы карточки (в т.ч. ARCHIVED)
+        if (usageGuard != null) {
+            long cards = usageGuard.countCardsByVersion(versionId);
+            if (cards > 0) {
+                throw new TemplateValidationException(
+                        "Нельзя удалить версию v" + version.getVersion() + ": по ней создано карточек: " + cards);
+            }
+        }
         productTemplateVersionRepository.delete(version);
 
         publishAudit(deletedBy, AuditAction.TEMPLATE_DELETE,
