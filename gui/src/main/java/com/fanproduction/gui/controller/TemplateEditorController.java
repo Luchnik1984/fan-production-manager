@@ -444,6 +444,7 @@ public class TemplateEditorController {
         dto.setFormula(src.getFormula());
         dto.setGroup(src.getGroup());
         dto.setReadOnly(src.getReadOnly());
+        dto.setDefaultFrom(src.getDefaultFrom());
         return dto;
     }
 }

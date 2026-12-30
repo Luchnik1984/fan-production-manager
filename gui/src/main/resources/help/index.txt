@@ -44,3 +44,4 @@ templates.marking-rule.literal
 templates.marking-rule.separator
 templates.marking-rule.field
 templates.marking-rule.condition
+templates.field-editor.props.default-from

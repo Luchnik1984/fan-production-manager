@@ -63,6 +63,12 @@ public interface DynamicCardRepository extends JpaRepository<DynamicCardEntity, 
      */
     Page<DynamicCardEntity> findByProductTypeId(Long productTypeId, Pageable pageable);
 
+    /** US10.9-finish: сколько карточек использует версию шаблона (запрет удаления). */
+    long countByTemplateVersionId(Long templateVersionId);
+
+    /** US10.9-finish: сколько карточек использует шаблон (по всем его версиям). */
+    long countByProductTemplateId(Long productTemplateId);
+
     /** Карточки нескольких типов — используется для выбора по роли (US10.7.2). */
     List<DynamicCardEntity> findByProductTypeIdIn(java.util.Collection<Long> productTypeIds);
 }

@@ -40,6 +40,7 @@ public record DynamicFormFieldDto(
          */
         String group,
         /** US10.9: поле только для чтения. */
-        Boolean readOnly
+        Boolean readOnly,
+        String defaultFrom
 ) {
 }

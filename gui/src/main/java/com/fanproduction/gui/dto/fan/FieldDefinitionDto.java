@@ -86,4 +86,7 @@ public class FieldDefinitionDto {
 
     /** US10.9: поле нельзя изменять в карточке. */
     private Boolean readOnly;
+
+    /** US10.9: источник значения по умолчанию (sys.*). */
+    private String defaultFrom;
 }

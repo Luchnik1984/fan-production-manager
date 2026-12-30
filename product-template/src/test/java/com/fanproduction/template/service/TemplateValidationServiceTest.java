@@ -472,4 +472,62 @@ class TemplateValidationServiceTest {
     private static MarkingRuleElement field(String key) {
         return new MarkingRuleElement(RuleElementType.FIELD, null, key, null, null, null);
     }
+
+
+    // ==========================================================
+    // US10.9: defaultFrom
+    // ==========================================================
+
+    private static FieldDefinition df(String key, FieldType type, String defaultFrom) {
+        return new FieldDefinition(key, key, type, false, null, null, null, null, null, null,
+                null, null, null, null, null, 1, null, null, null, defaultFrom);
+    }
+
+    private static FieldDefinition dfWithDefault(String key, String defaultValue, String defaultFrom) {
+        return new FieldDefinition(key, key, FieldType.TEXT, false, defaultValue, null, null, null, null, null,
+                null, null, null, null, null, 1, null, null, null, defaultFrom);
+    }
+
+    private static ProductTemplateVersion versionWith(FieldDefinition... fields) {
+        ProductTemplateVersion v = new ProductTemplateVersion();
+        v.setFieldsJson(List.of(fields));
+        v.setMarkingRuleJson(new MarkingRule(List.of()));
+        return v;
+    }
+
+    @Test
+    @DisplayName("defaultFrom: неизвестный ключ/COMPUTED/self — ошибки")
+    void defaultFromInvalidTargets() {
+        assertThat(validator.collectErrors(versionWith(df("a", FieldType.TEXT, "noSuchField"))))
+                .anyMatch(e -> e.contains("неизвестный источник defaultFrom"));
+        assertThat(validator.collectErrors(versionWith(
+                df("calc", FieldType.COMPUTED, null), df("a", FieldType.TEXT, "calc"))))
+                .anyMatch(e -> e.contains("COMPUTED"));
+        assertThat(validator.collectErrors(versionWith(df("a", FieldType.TEXT, "a"))))
+                .anyMatch(e -> e.contains("на само себя"));
+    }
+
+    @Test
+    @DisplayName("defaultFrom: цикл A→B→A и конфликт с defaultValue — ошибки")
+    void defaultFromCycleAndConflict() {
+        assertThat(validator.collectErrors(versionWith(
+                df("a", FieldType.TEXT, "b"), df("b", FieldType.TEXT, "a"))))
+                .anyMatch(e -> e.contains("Циклическая зависимость defaultFrom"));
+        assertThat(validator.collectErrors(versionWith(dfWithDefault("a", "X", "sys.typeCode"))))
+                .anyMatch(e -> e.contains("нельзя одновременно"));
+        assertThat(validator.collectErrors(versionWith(
+                df("a", FieldType.TEXT, "b"), df("b", FieldType.TEXT, null))))
+                .noneMatch(e -> e.contains("defaultFrom"));
+
+    }
+
+    @Test
+    @DisplayName("COMPUTED: defaultValue не применим")
+    void computedCannotHaveDefaultValue() {
+        FieldDefinition calc = new FieldDefinition("calc", "Расчёт", FieldType.COMPUTED, false, "X",
+                null, null, null, null, null, null, null, null, null, null, 1, "1+1", null, null, null);
+        assertThat(validator.collectErrors(versionWith(calc)))
+                .anyMatch(e -> e.contains("COMPUTED") && e.contains("значение по умолчанию"));
+    }
+
 }

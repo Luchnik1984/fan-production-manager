@@ -35,6 +35,9 @@ public class FieldMetadataDto {
     /** Значение по умолчанию. */
     private String defaultValue;
 
+    /** US10.9: источник значения по умолчанию (sys.*). */
+    private String defaultFrom;
+
     /** Варианты для combobox. */
     private String[] options;
 

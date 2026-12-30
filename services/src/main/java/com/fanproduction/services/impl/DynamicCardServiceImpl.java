@@ -29,9 +29,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -80,6 +83,56 @@ public class DynamicCardServiceImpl implements DynamicCardService {
      *
      * @return ID типа продукции или {@code null}, если цепочка не полная
      */
+    /** US10.9: defaultFrom (INITIAL) — sys.* или ключ обычного поля; только для отсутствующих ключей. */
+    private Map<String, Object> applyDefaultFrom(List<FieldDefinition> fields,
+                                                 Map<String, Object> values,
+                                                 ProductTemplate template) {
+        Map<String, Object> result = new HashMap<>(values != null ? values : Map.of());
+        if (fields == null) return result;
+        Map<String, FieldDefinition> byKey = new HashMap<>();
+        for (FieldDefinition f : fields) if (f.key() != null) byKey.put(f.key(), f);
+        for (FieldDefinition f : fields) {
+            if (f.defaultFrom() == null || result.containsKey(f.key())) continue;
+            Object value = resolveInitialFieldValue(f, byKey, result, template, new java.util.HashSet<>());
+            if (value != null) result.put(f.key(), value);
+        }
+        return result;
+    }
+
+    private Object resolveInitialFieldValue(FieldDefinition f, Map<String, FieldDefinition> byKey,
+                                            Map<String, Object> result, ProductTemplate template,
+                                            java.util.Set<String> visiting) {
+        if (result.containsKey(f.key())) return result.get(f.key());
+        if (f.defaultFrom() == null || !visiting.add(f.key())) return null;
+        String from = f.defaultFrom();
+        Object value = null;
+        if (from.startsWith("sys.")) {
+            Long productTypeId = resolveProductTypeId(template);
+            com.fanproduction.template.entity.ProductType type = productTypeId != null
+                    ? productTypeRepository.findById(productTypeId).orElse(null) : null;
+            com.fanproduction.template.entity.ProductSeries series = template.getSeriesId() != null
+                    ? productSeriesRepository.findById(template.getSeriesId()).orElse(null) : null;
+            com.fanproduction.template.entity.ProductSpecies species = series != null && series.getSpeciesId() != null
+                    ? productSpeciesRepository.findById(series.getSpeciesId()).orElse(null) : null;
+            value = switch (from) {
+                case "sys.typeCode" -> type != null ? type.getDesignation() : null;
+                case "sys.typeName" -> type != null ? type.getName() : null;
+                case "sys.seriesName" -> series != null ? series.getName() : null;
+                case "sys.speciesName" -> species != null ? species.getName() : null;
+                case "sys.templateName" -> template.getName();
+                default -> null;
+            };
+        } else {
+            FieldDefinition src = byKey.get(from);
+            if (src != null && src.type() != com.fanproduction.template.enums.FieldType.COMPUTED) {
+                value = resolveInitialFieldValue(src, byKey, result, template, visiting);
+            }
+        }
+        if (value == null && f.defaultValue() != null && !f.defaultValue().isBlank()) value = f.defaultValue();
+        visiting.remove(f.key());
+        return value;
+    }
+
     /** US10.9: имя карточки по умолчанию — наименование типа продукции. */
     private String defaultNameFor(Long productTypeId, ProductTemplate template) {
         if (productTypeId != null) {
@@ -118,7 +171,9 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         MarkingRule rule = version.getMarkingRuleJson();
 
         validateTemplateContent(fields, rule);
-        validateRequiredFields(values, fields);
+        // US10.9: defaultFrom — подставить sys.*-значение для отсутствующих ключей новой карточки
+        Map<String, Object> effectiveValues = applyDefaultFrom(fields, values, template);
+        validateRequiredFields(effectiveValues, fields);
 
         DynamicCardEntity card = new DynamicCardEntity();
         card.setCardType("DYNAMIC");
@@ -128,9 +183,9 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         card.setCreatedBy(createdBy);
 
         card.setProductTypeId(resolveProductTypeId(template));
-        applyValuesToCard(card, values, defaultNameFor(card.getProductTypeId(), template));
+        applyValuesToCard(card, effectiveValues, defaultNameFor(card.getProductTypeId(), template));
 
-        String marking = computeMarking(card, rule, fields, values, templateVersionId);
+        String marking = computeMarking(card, rule, fields, effectiveValues, templateVersionId);
         ensureMarkingUnique(marking, null);
 
         card.setFullMarking(marking);
@@ -165,6 +220,7 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         MarkingRule rule = version.getMarkingRuleJson();
 
         validateTemplateContent(fields, rule);
+        validateReadOnlyFields(card, fields, values);
         validateRequiredFields(values, fields);
 
         String oldMarking = card.getFullMarking();
@@ -295,6 +351,80 @@ public class DynamicCardServiceImpl implements DynamicCardService {
     private boolean isFieldVisible(FieldDefinition field, Map<String, Object> values) {
         return field.visibleIf() == null || markingEngine.evaluateCondition(field.visibleIf(), values);
     }
+    /**
+     * US10.9: серверная защита полей с {@code readOnly=true}.
+     * <p>
+     * Через API нельзя изменить значение такого поля: допустимо только
+     * прислать прежнее значение (штатное сохранение формы GUI) или не
+     * присылать его, если оно и раньше было пустым. Попытка изменить или
+     * очистить поле отклоняется с перечнем нарушений.
+     */
+    private void validateReadOnlyFields(DynamicCardEntity card,
+                                        List<FieldDefinition> fields,
+                                        Map<String, Object> values) {
+        Map<String, Object> safeValues = values != null ? values : Map.of();
+        Map<String, Object> storedDynamic = card.getDynamicFields() != null
+                ? card.getDynamicFields()
+                : Map.of();
+
+        List<String> violations = new ArrayList<>();
+        for (FieldDefinition field : fields) {
+            if (!Boolean.TRUE.equals(field.readOnly())) {
+                continue;
+            }
+            Object incoming = safeValues.get(field.key());
+            Object current = readStoredValue(card, storedDynamic, field.key());
+            if (!isSameValue(current, incoming)) {
+                String label = field.label();
+                violations.add(label != null && !label.isBlank()
+                        ? "«" + label + "» (" + field.key() + ")"
+                        : field.key());
+            }
+        }
+
+        if (!violations.isEmpty()) {
+            throw new DynamicCardCreationException(
+                    "Нельзя изменить поля только для чтения: " + String.join(", ", violations));
+        }
+    }
+
+    /** Текущее значение поля карточки: системная колонка или dynamicFields. */
+    private Object readStoredValue(DynamicCardEntity card,
+                                   Map<String, Object> dynamicFields,
+                                   String key) {
+        if (SYSTEM_FIELDS.contains(key)) {
+            try {
+                Field field = DynamicCardEntity.class.getDeclaredField(key);
+                field.setAccessible(true);
+                return field.get(card);
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+        return dynamicFields.get(key);
+    }
+
+    /**
+     * Сравнение значений без ложных отличий: числа сравниваются по значению
+     * ({@code 5} и {@code 5.0} равны), строки — без крайних пробелов.
+     */
+    private boolean isSameValue(Object current, Object incoming) {
+        if (current == null || incoming == null) {
+            return current == null && incoming == null;
+        }
+        if (current instanceof Number a && incoming instanceof Number b) {
+            try {
+                return new BigDecimal(a.toString()).compareTo(new BigDecimal(b.toString())) == 0;
+            } catch (NumberFormatException ignored) {
+                // необычное числовое представление — сравниваем как есть
+            }
+        }
+        if (current instanceof String a && incoming instanceof String b) {
+            return a.trim().equals(b.trim());
+        }
+        return Objects.equals(current, incoming);
+    }
+
     /** Проверка обязательных полей; package-private для тестов (US10.7.5d). */
     void validateRequiredFields(Map<String, Object> values, List<FieldDefinition> fields) {
         if (values == null) values = Map.of();

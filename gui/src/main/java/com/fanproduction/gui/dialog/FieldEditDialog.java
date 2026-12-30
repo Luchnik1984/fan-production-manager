@@ -109,6 +109,7 @@ public class FieldEditDialog {
     private final CheckBox requiredCheck = new CheckBox("Обязательное поле");
     private final CheckBox readOnlyCheck = new CheckBox("Неизменяемое (только чтение)");
     private final TextField defaultValueField = new TextField();
+    private final com.fanproduction.gui.component.GroupedFieldPicker defaultFromCombo = new com.fanproduction.gui.component.GroupedFieldPicker("Не выбран");
     private final TextField hintField = new TextField();
     private final TextField orderField = new TextField();
 
@@ -270,9 +271,21 @@ public class FieldEditDialog {
         });
         labelField.setPromptText("Серия, Типоразмер, Мотор-колесо...");
         defaultValueField.setPromptText("Необязательно");
+        defaultFromCombo.setClearOptionText("— не задан —");
+        java.util.List<com.fanproduction.gui.util.FieldKeyOption> fromOptions = new java.util.ArrayList<>();
+        for (com.fanproduction.gui.util.FieldKeyOption o : com.fanproduction.gui.util.FieldKeysCatalog.options(templateFields)) {
+            if ("Вычисляемые".equals(o.group())) continue;
+            if (o.key().equals(currentFieldKey)) continue;
+            fromOptions.add(o);
+        }
+        defaultFromCombo.setOptions(fromOptions);
+        defaultFromCombo.setPrefWidth(320);
+        defaultFromCombo.valueProperty().addListener((o, a, b) -> defaultValueField.setDisable(b != null));
+        defaultValueField.textProperty().addListener((o, a, b) -> defaultFromCombo.setDisable(b != null && !b.isBlank()));
         hintField.setPromptText("Подсказка под полем");
 
         typeCombo.getItems().setAll(FieldType.values());
+        typeCombo.valueProperty().addListener((o, a, b) -> applyComputedReadOnly(b));
         typeCombo.setPrefWidth(220);
 
         orderField.setText(String.valueOf(displayOrder));
@@ -297,6 +310,8 @@ public class FieldEditDialog {
         grid.add(new Label(""), 0, row);
         grid.add(withHelp(requiredCheck, "templates.field-editor.props.required"), 1, row++);
         grid.add(withHelp(readOnlyCheck, "templates.field-editor.props.readonly"), 1, row++);
+        grid.add(helpLabel("Источник значения по умолчанию:", "templates.field-editor.props.default-from"), 0, row);
+        grid.add(defaultFromCombo, 1, row++);
         grid.add(helpLabel("Значение по умолчанию:", "templates.field-editor.props.default"), 0, row);
         grid.add(defaultValueField, 1, row++);
         grid.add(helpLabel("Подсказка:", "templates.field-editor.props.hint"), 0, row);
@@ -750,6 +765,9 @@ public class FieldEditDialog {
         typeCombo.setValue(FieldType.TEXT);
         requiredCheck.setSelected(false);
         defaultValueField.setText("");
+        defaultFromCombo.clearSelection();
+        defaultValueField.setDisable(false);
+        defaultFromCombo.setDisable(false);
         hintField.setText("");
         orderField.setText(String.valueOf(displayOrder));
     }
@@ -762,6 +780,10 @@ public class FieldEditDialog {
         requiredCheck.setSelected(f.isRequired());
         readOnlyCheck.setSelected(Boolean.TRUE.equals(f.getReadOnly()));
         defaultValueField.setText(f.getDefaultValue() != null ? f.getDefaultValue() : "");
+        defaultFromCombo.selectByKey(f.getDefaultFrom());
+        defaultValueField.setDisable(defaultFromCombo.getValue() != null);
+        defaultFromCombo.setDisable(defaultValueField.getText() != null && !defaultValueField.getText().isBlank());
+        applyComputedReadOnly(typeCombo.getValue());
         hintField.setText(f.getHint() != null ? f.getHint() : "");
         orderField.setText(f.getDisplayOrder() != null
                 ? String.valueOf(f.getDisplayOrder()) : String.valueOf(displayOrder));
@@ -800,6 +822,27 @@ public class FieldEditDialog {
     // ==========================================================
     // ВАЛИДАЦИЯ И СБОР
     // ==========================================================
+
+
+    /** US10.9: COMPUTED всегда только для чтения; для остальных типов галочка снова доступна. */
+    private void applyComputedReadOnly(FieldType type) {
+        boolean computed = type == FieldType.COMPUTED;
+        if (computed) {
+            readOnlyCheck.setSelected(true);
+            readOnlyCheck.setDisable(true);
+            readOnlyCheck.setTooltip(new Tooltip("Вычисляемое поле всегда только для чтения"));
+            defaultValueField.setDisable(true);
+            defaultFromCombo.setDisable(true);
+        } else {
+            if (readOnlyCheck.isDisabled()) readOnlyCheck.setSelected(false);
+            readOnlyCheck.setDisable(false);
+            readOnlyCheck.setTooltip(null);
+            boolean hasSource = defaultFromCombo.getValue() != null;
+            boolean hasDefault = defaultValueField.getText() != null && !defaultValueField.getText().isBlank();
+            defaultValueField.setDisable(hasSource);
+            defaultFromCombo.setDisable(hasDefault);
+        }
+    }
 
     private FieldDefinitionDto collectAndValidate() {
         String key = keyField.getText().trim();
@@ -894,6 +937,16 @@ public class FieldEditDialog {
         dto.setRequired(requiredCheck.isSelected());
         dto.setReadOnly(readOnlyCheck.isSelected());
         dto.setDefaultValue(emptyToNull(defaultValueField.getText()));
+        dto.setDefaultFrom(defaultFromCombo.getValue() == null ? null : defaultFromCombo.getValue().key());
+        if (type == FieldType.COMPUTED) {
+            // US10.9: вычисляемое поле не использует defaultValue/defaultFrom
+            dto.setDefaultValue(null);
+            dto.setDefaultFrom(null);
+        }
+        if (dto.getDefaultValue() != null && dto.getDefaultFrom() != null) {
+            alert("Нельзя одновременно задать значение по умолчанию и источник значения по умолчанию");
+            return null;
+        }
         dto.setHint(emptyToNull(hintField.getText()));
         try {
             dto.setDisplayOrder(Integer.parseInt(orderField.getText().trim()));

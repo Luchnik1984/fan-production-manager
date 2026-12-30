@@ -31,6 +31,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -102,6 +103,13 @@ class DynamicCardServiceTest {
             new MarkingRuleElement(RuleElementType.LITERAL, "VRK-PatAIR-", null, null, null, null),
             new MarkingRuleElement(RuleElementType.FIELD, null, "series", null, null, null)
     ));
+
+    /** US10.9: поле с флагом readOnly для проверок серверной защиты. */
+    private static FieldDefinition readOnlyField(String key, String label, FieldType type, int order) {
+        return new FieldDefinition(key, label, type, false,
+                null, null, null, null, null, null,
+                null, null, null, null, null, order, null, null, true);
+    }
 
     @BeforeEach
     void setUp() {
@@ -353,6 +361,30 @@ class DynamicCardServiceTest {
 
             verify(fanCardRepository).save(any());
         }
+
+        @Test
+        @DisplayName("US10.9: readOnly не блокирует создание карточки")
+        void readOnlyFieldOnCreateAllowed() {
+            List<FieldDefinition> fields = new ArrayList<>(sampleFields);
+            fields.add(readOnlyField("bladeMod", "Модификация лопасти", FieldType.TEXT, 3));
+            version.setFieldsJson(fields);
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("bladeMod", "A");
+
+            when(productTemplateVersionRepository.findById(10L)).thenReturn(Optional.of(version));
+            when(productTemplateRepository.findById(1L)).thenReturn(Optional.of(template));
+            when(markingEngine.evaluate(any(), any(), any(), anyLong())).thenReturn("M");
+            when(fanCardRepository.findByFullMarkingIgnoreCase(anyString()))
+                    .thenReturn(Optional.empty());
+            when(fanCardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            DynamicCardEntity result = service.createFromTemplate(10L, values, "admin");
+
+            assertThat(result.getDynamicFields()).containsEntry("bladeMod", "A");
+        }
     }
 
     // ==========================================================
@@ -542,6 +574,131 @@ class DynamicCardServiceTest {
 
             service.updateFromValues(500L, values, "admin");
 
+            verify(fanCardRepository).save(any());
+        }
+
+        // ------------------------------------------------------
+        // US10.9: серверная защита readOnly
+        // ------------------------------------------------------
+
+        private void versionWithExtraFields(FieldDefinition... extra) {
+            List<FieldDefinition> fields = new ArrayList<>(sampleFields);
+            fields.addAll(List.of(extra));
+            version.setFieldsJson(fields);
+        }
+
+        private void stubSuccessfulUpdate() {
+            when(fanCardRepository.findById(500L)).thenReturn(Optional.of(existingCard));
+            when(productTemplateVersionRepository.findById(10L)).thenReturn(Optional.of(version));
+            when(markingEngine.evaluate(any(), any(), any(), anyLong())).thenReturn("M");
+            when(fanCardRepository.findByFullMarkingIgnoreCase(anyString()))
+                    .thenReturn(Optional.empty());
+            when(fanCardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        }
+
+        @Test
+        @DisplayName("readOnly: попытка изменить защищённое поле через API → ошибка")
+        void readOnlyFieldChangeRejected() {
+            versionWithExtraFields(readOnlyField("bladeMod", "Модификация лопасти", FieldType.TEXT, 3));
+            existingCard.getDynamicFields().put("bladeMod", "A");
+
+            when(fanCardRepository.findById(500L)).thenReturn(Optional.of(existingCard));
+            when(productTemplateVersionRepository.findById(10L)).thenReturn(Optional.of(version));
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("bladeMod", "B");
+
+            assertThatThrownBy(() -> service.updateFromValues(500L, values, "admin"))
+                    .isInstanceOf(DynamicCardCreationException.class)
+                    .hasMessageContaining("только для чтения")
+                    .hasMessageContaining("Модификация лопасти")
+                    .hasMessageContaining("bladeMod");
+
+            verify(fanCardRepository, never()).save(any());
+            assertThat(existingCard.getDynamicFields()).containsEntry("bladeMod", "A");
+        }
+
+        @Test
+        @DisplayName("readOnly: прежнее значение из формы → сохранение проходит")
+        void readOnlyFieldUnchangedAllowed() {
+            versionWithExtraFields(readOnlyField("bladeMod", "Модификация лопасти", FieldType.TEXT, 3));
+            existingCard.getDynamicFields().put("bladeMod", "A");
+            stubSuccessfulUpdate();
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("bladeMod", "A");
+
+            DynamicCardEntity result = service.updateFromValues(500L, values, "admin");
+
+            assertThat(result.getDynamicFields()).containsEntry("bladeMod", "A");
+            verify(fanCardRepository).save(any());
+        }
+
+        @Test
+        @DisplayName("readOnly: попытка очистить поле (значение не передано) → ошибка")
+        void readOnlyFieldClearingRejected() {
+            versionWithExtraFields(readOnlyField("bladeMod", "Модификация лопасти", FieldType.TEXT, 3));
+            existingCard.getDynamicFields().put("bladeMod", "A");
+
+            when(fanCardRepository.findById(500L)).thenReturn(Optional.of(existingCard));
+            when(productTemplateVersionRepository.findById(10L)).thenReturn(Optional.of(version));
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+
+            assertThatThrownBy(() -> service.updateFromValues(500L, values, "admin"))
+                    .isInstanceOf(DynamicCardCreationException.class)
+                    .hasMessageContaining("только для чтения")
+                    .hasMessageContaining("bladeMod");
+
+            verify(fanCardRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("readOnly: числа 5 и 5.0 считаются одним значением")
+        void readOnlyNumberNormalized() {
+            versionWithExtraFields(readOnlyField("qty", "Количество", FieldType.NUMBER, 3));
+            existingCard.getDynamicFields().put("qty", 5);
+            stubSuccessfulUpdate();
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("qty", 5.0);
+
+            service.updateFromValues(500L, values, "admin");
+
+            verify(fanCardRepository).save(any());
+        }
+
+        @Test
+        @DisplayName("readOnly: обычные и вычисляемые поля без флага меняются как раньше")
+        void nonReadOnlyFieldsEditable() {
+            FieldDefinition computed = new FieldDefinition("calc", "Расчёт", FieldType.COMPUTED,
+                    false, null, null, null, null, null, null, null, null, null, null, null,
+                    3, "1+1", null, null);
+            FieldDefinition editable = new FieldDefinition("note", "Примечание", FieldType.TEXT,
+                    false, null, null, null, null, null, null, null, null, null, null, null,
+                    4, null, null, false);
+            versionWithExtraFields(computed, editable);
+            stubSuccessfulUpdate();
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("calc", "NEW");
+            values.put("note", "привет");
+
+            DynamicCardEntity result = service.updateFromValues(500L, values, "admin");
+
+            assertThat(result.getDynamicFields())
+                    .containsEntry("calc", "NEW")
+                    .containsEntry("note", "привет");
             verify(fanCardRepository).save(any());
         }
     }

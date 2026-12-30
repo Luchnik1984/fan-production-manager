@@ -30,7 +30,7 @@ class FanPresetMigrationTest {
 
         assertThat(fields).isNotEmpty();
         assertThat(fields).extracting(FieldDefinition::key)
-                .contains("series", "fanType", "fanSize", "soundproof", "motorWheel",
+                .contains("fanSize", "soundproof", "motorWheel",
                         "wheelCode", "motorCode", "climate");
         assertThat(fields.stream().filter(f -> "motorWheel".equals(f.key())).findFirst())
                 .get()

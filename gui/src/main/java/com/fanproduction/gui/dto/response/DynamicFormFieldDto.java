@@ -42,4 +42,7 @@ public class DynamicFormFieldDto {
 
     /** US10.9: поле только для чтения (задаётся в конструкторе полей). */
     private Boolean readOnly;
+
+    /** US10.9: источник значения по умолчанию (sys.*). */
+    private String defaultFrom;
 }
