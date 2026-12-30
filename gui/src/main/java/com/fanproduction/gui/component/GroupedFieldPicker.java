@@ -48,7 +48,13 @@ public class GroupedFieldPicker extends MenuButton {
             item.setOnAction(e -> value.set(opt));
             menu.getItems().add(item);
         }
-        getItems().setAll(groups.values());
+        getItems().clear();
+        if (clearOptionText != null) {
+            MenuItem clear = new MenuItem(clearOptionText);
+            clear.setOnAction(e -> value.set(null));
+            getItems().add(clear);
+        }
+        getItems().addAll(groups.values());
         value.set(null);
     }
 
