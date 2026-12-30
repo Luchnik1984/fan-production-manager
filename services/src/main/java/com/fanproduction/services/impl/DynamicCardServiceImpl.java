@@ -1,6 +1,11 @@
 package com.fanproduction.services.impl;
 
 import com.fanproduction.services.article.ArticleGenerator;
+import com.fanproduction.services.ComponentService;
+import com.fanproduction.core.entity.component.ComponentClassEntity;
+import com.fanproduction.core.entity.component.ComponentEntity;
+import com.fanproduction.core.entity.dictionary.UnitOfMeasureEntity;
+import com.fanproduction.core.entity.product.BaseProductCard;
 import com.fanproduction.template.entity.ProductType;
 import com.fanproduction.template.repository.ProductTypeRepository;
 import com.fanproduction.core.entity.product.DynamicCardEntity;
@@ -8,6 +13,7 @@ import com.fanproduction.core.entity.product.FanCardFields;
 import com.fanproduction.core.enums.AuditAction;
 import com.fanproduction.core.event.AuditEvent;
 import com.fanproduction.repositories.product.DynamicCardRepository;
+import com.fanproduction.repositories.product.ProductCardRepository;
 import com.fanproduction.services.DynamicCardService;
 import com.fanproduction.services.exception.DynamicCardCreationException;
 import com.fanproduction.template.entity.ProductTemplate;
@@ -21,6 +27,8 @@ import com.fanproduction.template.repository.ProductSeriesRepository;
 import com.fanproduction.template.repository.ProductSpeciesRepository;
 import com.fanproduction.template.repository.ProductTemplateRepository;
 import com.fanproduction.template.repository.ProductTemplateVersionRepository;
+import com.fanproduction.template.enums.FieldType;
+import com.fanproduction.template.formula.FormulaEngine;
 import com.fanproduction.template.service.MarkingEngine;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -73,6 +81,9 @@ public class DynamicCardServiceImpl implements DynamicCardService {
     private final ApplicationEventPublisher eventPublisher;
     private final ProductTypeRepository productTypeRepository;
     private final ArticleGenerator articleGenerator;
+    private final FormulaEngine formulaEngine;
+    private final ProductCardRepository productCardRepository;
+    private final ComponentService componentService;
 
     /**
      * Определить тип продукции по шаблону:
@@ -86,46 +97,32 @@ public class DynamicCardServiceImpl implements DynamicCardService {
     /** US10.9: defaultFrom (INITIAL) — sys.* или ключ обычного поля; только для отсутствующих ключей. */
     private Map<String, Object> applyDefaultFrom(List<FieldDefinition> fields,
                                                  Map<String, Object> values,
-                                                 ProductTemplate template) {
+                                                 Map<String, Object> sysValues) {
         Map<String, Object> result = new HashMap<>(values != null ? values : Map.of());
         if (fields == null) return result;
         Map<String, FieldDefinition> byKey = new HashMap<>();
         for (FieldDefinition f : fields) if (f.key() != null) byKey.put(f.key(), f);
         for (FieldDefinition f : fields) {
             if (f.defaultFrom() == null || result.containsKey(f.key())) continue;
-            Object value = resolveInitialFieldValue(f, byKey, result, template, new java.util.HashSet<>());
+            Object value = resolveInitialFieldValue(f, byKey, result, sysValues, new java.util.HashSet<>());
             if (value != null) result.put(f.key(), value);
         }
         return result;
     }
 
     private Object resolveInitialFieldValue(FieldDefinition f, Map<String, FieldDefinition> byKey,
-                                            Map<String, Object> result, ProductTemplate template,
+                                            Map<String, Object> result, Map<String, Object> sysValues,
                                             java.util.Set<String> visiting) {
         if (result.containsKey(f.key())) return result.get(f.key());
         if (f.defaultFrom() == null || !visiting.add(f.key())) return null;
         String from = f.defaultFrom();
         Object value = null;
         if (from.startsWith("sys.")) {
-            Long productTypeId = resolveProductTypeId(template);
-            com.fanproduction.template.entity.ProductType type = productTypeId != null
-                    ? productTypeRepository.findById(productTypeId).orElse(null) : null;
-            com.fanproduction.template.entity.ProductSeries series = template.getSeriesId() != null
-                    ? productSeriesRepository.findById(template.getSeriesId()).orElse(null) : null;
-            com.fanproduction.template.entity.ProductSpecies species = series != null && series.getSpeciesId() != null
-                    ? productSpeciesRepository.findById(series.getSpeciesId()).orElse(null) : null;
-            value = switch (from) {
-                case "sys.typeCode" -> type != null ? type.getDesignation() : null;
-                case "sys.typeName" -> type != null ? type.getName() : null;
-                case "sys.seriesName" -> series != null ? series.getName() : null;
-                case "sys.speciesName" -> species != null ? species.getName() : null;
-                case "sys.templateName" -> template.getName();
-                default -> null;
-            };
+            value = sysValues != null ? sysValues.get(from) : null;
         } else {
             FieldDefinition src = byKey.get(from);
             if (src != null && src.type() != com.fanproduction.template.enums.FieldType.COMPUTED) {
-                value = resolveInitialFieldValue(src, byKey, result, template, visiting);
+                value = resolveInitialFieldValue(src, byKey, result, sysValues, visiting);
             }
         }
         if (value == null && f.defaultValue() != null && !f.defaultValue().isBlank()) value = f.defaultValue();
@@ -155,6 +152,267 @@ public class DynamicCardServiceImpl implements DynamicCardService {
                 .orElse(null);
     }
 
+    /**
+     * US10.9a: системные значения иерархии для формул COMPUTED/defaultFrom.
+     * Ключи совпадают с пространством {@code sys.*} в GUI.
+     */
+    private Map<String, Object> resolveSysValues(ProductTemplate template) {
+        Map<String, Object> result = new HashMap<>();
+        if (template == null) {
+            return result;
+        }
+
+        Long productTypeId = resolveProductTypeId(template);
+        ProductType type = productTypeId != null
+                ? productTypeRepository.findById(productTypeId).orElse(null) : null;
+        if (type != null) {
+            if (type.getDesignation() != null) result.put("sys.typeCode", type.getDesignation());
+            if (type.getName() != null) result.put("sys.typeName", type.getName());
+        }
+
+        ProductSeries series = template.getSeriesId() != null
+                ? productSeriesRepository.findById(template.getSeriesId()).orElse(null) : null;
+        if (series != null) {
+            if (series.getName() != null) result.put("sys.seriesName", series.getName());
+            ProductSpecies species = series.getSpeciesId() != null
+                    ? productSpeciesRepository.findById(series.getSpeciesId()).orElse(null) : null;
+            if (species != null && species.getName() != null) {
+                result.put("sys.speciesName", species.getName());
+            }
+        }
+        if (template.getName() != null) {
+            result.put("sys.templateName", template.getName());
+        }
+        return result;
+    }
+
+    /** Нужны ли системные значения для COMPUTED-формул или defaultFrom. */
+    private boolean needsSysValues(List<FieldDefinition> fields) {
+        if (fields == null) return false;
+        return fields.stream().anyMatch(f ->
+                (f.defaultFrom() != null && f.defaultFrom().startsWith("sys."))
+                        || isComputedSysReference(f));
+    }
+
+    private boolean hasComputedSysReference(List<FieldDefinition> fields) {
+        return fields != null && fields.stream().anyMatch(this::isComputedSysReference);
+    }
+
+    private boolean isComputedSysReference(FieldDefinition field) {
+        return field.type() == FieldType.COMPUTED
+                && field.formula() != null
+                && field.formula().contains("sys.");
+    }
+
+    // ==========================================================
+    // US10.9a: СЕРВЕРНЫЕ ЗНАЧЕНИЯ (pullFrom, COMPUTED)
+    // ==========================================================
+
+    /**
+     * Подставить значения из связанных сущностей и вычислить COMPUTED-поля.
+     * <p>
+     * Сервер не доверяет значениям этих полей, пришедшим от клиента:
+     * pullFrom-цели всегда пересобираются из выбранной сущности, а
+     * COMPUTED-поля — из формул (в том числе с зависимостями между собой).
+     */
+    private Map<String, Object> resolveDerivedValues(List<FieldDefinition> fields,
+                                                     Map<String, Object> values,
+                                                     Map<String, Object> sysValues) {
+        Map<String, Object> result = new HashMap<>(values != null ? values : Map.of());
+        applyPullFrom(fields, result);
+        applyComputed(fields, result, sysValues);
+        return result;
+    }
+
+    /**
+     * Подставить значения {@code pullFrom} из выбранной карточки или компонента.
+     * Если связанная сущность не выбрана, цели pullFrom очищаются — старые
+     * значения не должны переживать смену/очистку выбора.
+     */
+    private void applyPullFrom(List<FieldDefinition> fields, Map<String, Object> values) {
+        if (fields == null) return;
+        for (FieldDefinition field : fields) {
+            Map<String, String> mapping = field.pullFrom();
+            if (mapping == null || mapping.isEmpty()) continue;
+
+            Long relatedId = toRelatedId(values.get(field.key()));
+            Map<String, Object> source = relatedId != null
+                    ? loadRelatedSource(field, relatedId) : null;
+
+            for (Map.Entry<String, String> entry : mapping.entrySet()) {
+                String targetKey = entry.getValue();
+                if (targetKey == null) continue;
+                Object value = source != null ? source.get(entry.getKey()) : null;
+                if (value != null) {
+                    values.put(targetKey, value);
+                } else {
+                    values.remove(targetKey);
+                }
+            }
+        }
+    }
+
+    private Long toRelatedId(Object value) {
+        if (value == null) return null;
+        if (value instanceof Number number) return number.longValue();
+        String text = value.toString().trim();
+        if (text.isEmpty()) return null;
+        try {
+            return Long.parseLong(text);
+        } catch (NumberFormatException e) {
+            throw new DynamicCardCreationException(
+                    "Некорректный идентификатор связанной записи: " + value);
+        }
+    }
+
+    private Map<String, Object> loadRelatedSource(FieldDefinition field, Long id) {
+        String referenceType = field.referenceType();
+        if (referenceType == null || referenceType.isBlank()) {
+            throw new DynamicCardCreationException(
+                    "Для поля '" + field.key() + "' с pullFrom не указан referenceType");
+        }
+
+        if ("COMPONENT".equals(referenceType)) {
+            ComponentEntity component = componentService.getComponentById(id)
+                    .orElseThrow(() -> new DynamicCardCreationException(
+                            "Связанный компонент не найден: id=" + id
+                                    + " (поле '" + field.key() + "')"));
+            return componentSource(component);
+        }
+
+        BaseProductCard card = productCardRepository.findById(id)
+                .orElseThrow(() -> new DynamicCardCreationException(
+                        "Связанная карточка не найдена: id=" + id
+                                + " (поле '" + field.key() + "')"));
+        return cardSource(card);
+    }
+
+    /** Поля связанной карточки — те же имена, что отдаёт ProductCardMapper GUI. */
+    private Map<String, Object> cardSource(BaseProductCard card) {
+        Map<String, Object> result = new HashMap<>();
+        if (card.getId() != null) result.put("id", card.getId());
+        if (card.getName() != null) result.put("name", card.getName());
+        if (card.getCode() != null) result.put("code", card.getCode());
+        if (card.getCardType() != null) result.put("cardType", card.getCardType());
+
+        Class<?> clazz = card.getClass();
+        while (clazz != null && clazz != BaseProductCard.class && clazz != Object.class) {
+            for (Field field : clazz.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+                field.setAccessible(true);
+                try {
+                    Object value = field.get(card);
+                    if ("dynamicFields".equals(field.getName()) && value instanceof Map<?, ?> dynamic) {
+                        dynamic.forEach((key, item) -> {
+                            if (key != null && item != null) {
+                                result.put(String.valueOf(key), item);
+                            }
+                        });
+                    } else if (value != null) {
+                        result.put(field.getName(), value);
+                    }
+                } catch (IllegalAccessException ignored) {
+                    // как и в ProductCardMapper: недоступное поле пропускаем
+                }
+            }
+            clazz = clazz.getSuperclass();
+        }
+        return result;
+    }
+
+    /** Поля связанного компонента в том же наборе, что готовит GUI для pullFrom. */
+    private Map<String, Object> componentSource(ComponentEntity component) {
+        Map<String, Object> result = new HashMap<>();
+        if (component.getId() != null) result.put("id", component.getId());
+        if (component.getName() != null) result.put("name", component.getName());
+        if (component.getDesignation() != null) result.put("designation", component.getDesignation());
+        if (component.getArticle() != null) result.put("article", component.getArticle());
+        if (component.getVendorCode() != null) result.put("vendorCode", component.getVendorCode());
+        if (component.getUnitId() != null) result.put("unitId", component.getUnitId());
+        if (component.getClassId() != null) result.put("classId", component.getClassId());
+        if (component.getDescription() != null) result.put("description", component.getDescription());
+        if (component.getWeightKg() != null) result.put("weightKg", component.getWeightKg());
+        if (component.getMaterial() != null) result.put("material", component.getMaterial());
+
+        if (component.getClassId() != null) {
+            ComponentClassEntity componentClass = componentService
+                    .getComponentClassById(component.getClassId()).orElse(null);
+            if (componentClass != null && componentClass.getName() != null) {
+                result.put("className", componentClass.getName());
+            }
+        }
+        if (component.getUnitId() != null) {
+            UnitOfMeasureEntity unit = componentService.getUnitById(component.getUnitId()).orElse(null);
+            if (unit != null) {
+                if (unit.getCode() != null) result.put("unitCode", unit.getCode());
+                if (unit.getName() != null) result.put("unitName", unit.getName());
+            }
+        }
+        if (component.getTechnicalSpecs() != null) {
+            component.getTechnicalSpecs().forEach((key, value) -> {
+                if (key != null && value != null) {
+                    result.put(String.valueOf(key), value);
+                }
+            });
+        }
+        return result;
+    }
+
+    /**
+     * Вычислить все COMPUTED-поля. Формулы выполняются несколько проходов,
+     * чтобы полевые зависимости разрешались независимо от порядка полей в шаблоне.
+     * Значения, пришедшие от клиента для COMPUTED, предварительно удаляются.
+     */
+    private void applyComputed(List<FieldDefinition> fields,
+                               Map<String, Object> values,
+                               Map<String, Object> sysValues) {
+        if (fields == null) return;
+        List<FieldDefinition> computed = new ArrayList<>();
+        for (FieldDefinition field : fields) {
+            if (field.type() == FieldType.COMPUTED
+                    && field.formula() != null && !field.formula().isBlank()) {
+                computed.add(field);
+            }
+        }
+        if (computed.isEmpty()) return;
+
+        Map<String, Object> context = new HashMap<>(values);
+        context.keySet().removeIf(key -> key != null && key.startsWith("sys."));
+        if (sysValues != null) context.putAll(sysValues);
+        for (FieldDefinition field : computed) {
+            context.remove(field.key());
+            values.remove(field.key());
+        }
+
+        int maxPasses = computed.size() + 1;
+        for (int pass = 0; pass < maxPasses; pass++) {
+            boolean changed = false;
+            for (FieldDefinition field : computed) {
+                String result;
+                try {
+                    result = formulaEngine.evaluateFieldDefinition(field, context);
+                } catch (RuntimeException e) {
+                    throw new DynamicCardCreationException(
+                            "Ошибка вычисления поля '" + field.key() + "': " + e.getMessage(), e);
+                }
+
+                if (result != null && !result.isBlank()) {
+                    if (!Objects.equals(context.get(field.key()), result)
+                            || !Objects.equals(values.get(field.key()), result)) {
+                        changed = true;
+                    }
+                    context.put(field.key(), result);
+                    values.put(field.key(), result);
+                } else {
+                    if (context.remove(field.key()) != null || values.remove(field.key()) != null) {
+                        changed = true;
+                    }
+                }
+            }
+            if (!changed) break;
+        }
+    }
+
     // ==========================================================
     // CREATE
     // ==========================================================
@@ -171,8 +429,12 @@ public class DynamicCardServiceImpl implements DynamicCardService {
         MarkingRule rule = version.getMarkingRuleJson();
 
         validateTemplateContent(fields, rule);
+        Map<String, Object> sysValues = needsSysValues(fields)
+                ? resolveSysValues(template) : Map.of();
         // US10.9: defaultFrom — подставить sys.*-значение для отсутствующих ключей новой карточки
-        Map<String, Object> effectiveValues = applyDefaultFrom(fields, values, template);
+        Map<String, Object> effectiveValues = applyDefaultFrom(fields, values, sysValues);
+        // US10.9a: сервер сам подставляет pullFrom и вычисляет COMPUTED
+        effectiveValues = resolveDerivedValues(fields, effectiveValues, sysValues);
         validateRequiredFields(effectiveValues, fields);
 
         DynamicCardEntity card = new DynamicCardEntity();
@@ -221,13 +483,19 @@ public class DynamicCardServiceImpl implements DynamicCardService {
 
         validateTemplateContent(fields, rule);
         validateReadOnlyFields(card, fields, values);
-        validateRequiredFields(values, fields);
+        Map<String, Object> sysValues = Map.of();
+        if (hasComputedSysReference(fields)) {
+            ProductTemplate template = loadTemplate(version.getTemplateId());
+            sysValues = resolveSysValues(template);
+        }
+        Map<String, Object> effectiveValues = resolveDerivedValues(fields, values, sysValues);
+        validateRequiredFields(effectiveValues, fields);
 
         String oldMarking = card.getFullMarking();
 
-        applyValuesToCard(card, values, card.getName());
+        applyValuesToCard(card, effectiveValues, card.getName());
 
-        String newMarking = computeMarking(card, rule, fields, values, version.getId());
+        String newMarking = computeMarking(card, rule, fields, effectiveValues, version.getId());
         ensureMarkingUnique(newMarking, cardId);
 
         card.setFullMarking(newMarking);
@@ -372,6 +640,12 @@ public class DynamicCardServiceImpl implements DynamicCardService {
             if (!Boolean.TRUE.equals(field.readOnly())) {
                 continue;
             }
+            // US10.9a: COMPUTED и цели pullFrom — производные поля.
+            // Их нельзя изменить произвольно: сервер сам пересчитает/подставит
+            // значение ниже, поэтому прежнее значение с формой не сверяем.
+            if (field.type() == FieldType.COMPUTED || isPullFromTarget(field.key(), fields)) {
+                continue;
+            }
             Object incoming = safeValues.get(field.key());
             Object current = readStoredValue(card, storedDynamic, field.key());
             if (!isSameValue(current, incoming)) {
@@ -384,8 +658,18 @@ public class DynamicCardServiceImpl implements DynamicCardService {
 
         if (!violations.isEmpty()) {
             throw new DynamicCardCreationException(
-                    "Нельзя изменить поля только для чтения: " + String.join(", ", violations));
+                "Нельзя изменить поля только для чтения: " + String.join(", ", violations));
         }
+    }
+
+    private boolean isPullFromTarget(String key, List<FieldDefinition> fields) {
+        if (key == null || fields == null) return false;
+        for (FieldDefinition field : fields) {
+            if (field.pullFrom() != null && field.pullFrom().values().contains(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Текущее значение поля карточки: системная колонка или dynamicFields. */

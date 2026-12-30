@@ -38,8 +38,6 @@
 - `.env`, локальная БД, Docker-тома, токены — не в Git; на устройстве восстанавливаются отдельно.
 - Коммиты с readOnly-защитой могли быть перенесены патчем (другой хеш — то же содержимое): сверяй `git log`/`git show --stat`.
 
-## Последняя известная проблема (2026-12-29)
+## US10.9-finish: проблема закрыта (2026-12-30)
 
-`origin/US10.9-finish` = `eb99c31` (GitHub НЕ получил коммит readOnly). На ноутбуке в свежем клоне есть `2f1ea70` (readOnly + 6 тестов), не запушен. Нужно выполнить на ноутбуке:
-`cd ...\fan-production-manager; git status; git log --oneline -2; git push origin US10.9-finish`
-затем проверить `git ls-remote origin refs/heads/US10.9-finish` = 2f1ea70, и обновить рабочий ПК (`git pull`).
+US10.9-finish был запушен и смержен PR #118 в `v2-constructor` (`963d3e8`); ветка `US10.9-finish` удалена на GitHub. Актуальная рабочая ветка — `US10.9a-server-values` (серверные `pullFrom`/`COMPUTED`; сборка и тесты зелёные, ожидает ручной проверки). После её merge — новая ветка под US10.11 от `v2-constructor`.

@@ -1,6 +1,8 @@
 package com.fanproduction.services.impl;
 
 import com.fanproduction.core.entity.product.DynamicCardEntity;
+import com.fanproduction.core.entity.component.ComponentEntity;
+import com.fanproduction.core.entity.product.MotorWheelCardEntity;
 import com.fanproduction.core.enums.AuditAction;
 import com.fanproduction.core.event.AuditEvent;
 import com.fanproduction.repositories.product.DynamicCardRepository;
@@ -8,6 +10,7 @@ import com.fanproduction.services.exception.DynamicCardCreationException;
 import com.fanproduction.template.entity.ProductSeries;
 import com.fanproduction.template.entity.ProductSpecies;
 import com.fanproduction.template.entity.ProductTemplate;
+import com.fanproduction.template.entity.ProductType;
 import com.fanproduction.template.entity.ProductTemplateVersion;
 import com.fanproduction.template.enums.FieldType;
 import com.fanproduction.template.enums.RuleElementType;
@@ -80,6 +83,15 @@ class DynamicCardServiceTest {
     @Mock
     private com.fanproduction.services.article.ArticleGenerator articleGenerator;
 
+    @Mock
+    private com.fanproduction.template.formula.FormulaEngine formulaEngine;
+
+    @Mock
+    private com.fanproduction.repositories.product.ProductCardRepository productCardRepository;
+
+    @Mock
+    private com.fanproduction.services.ComponentService componentService;
+
     @InjectMocks
     private DynamicCardServiceImpl service;
 
@@ -109,6 +121,23 @@ class DynamicCardServiceTest {
         return new FieldDefinition(key, label, type, false,
                 null, null, null, null, null, null,
                 null, null, null, null, null, order, null, null, true);
+    }
+
+    /** US10.9a: компактное поле для проверок серверных pullFrom/COMPUTED. */
+    private static FieldDefinition testField(String key, FieldType type, int order,
+                                             String formula, String referenceType,
+                                             Map<String, String> pullFrom, Boolean readOnly) {
+        return new FieldDefinition(key, "Поле " + key, type, false,
+                null, null, null, referenceType, null, null,
+                null, pullFrom, null, null, null, order, formula,
+                null, readOnly, null);
+    }
+
+    private static FieldDefinition defaultFromField(String key, String defaultFrom) {
+        return new FieldDefinition(key, "Поле " + key, FieldType.TEXT, false,
+                null, null, null, null, null, null,
+                null, null, null, null, null, 3, null,
+                null, null, defaultFrom);
     }
 
     @BeforeEach
@@ -677,29 +706,353 @@ class DynamicCardServiceTest {
         }
 
         @Test
-        @DisplayName("readOnly: обычные и вычисляемые поля без флага меняются как раньше")
+        @DisplayName("readOnly: обычные поля без флага меняются как раньше")
         void nonReadOnlyFieldsEditable() {
-            FieldDefinition computed = new FieldDefinition("calc", "Расчёт", FieldType.COMPUTED,
-                    false, null, null, null, null, null, null, null, null, null, null, null,
-                    3, "1+1", null, null);
             FieldDefinition editable = new FieldDefinition("note", "Примечание", FieldType.TEXT,
                     false, null, null, null, null, null, null, null, null, null, null, null,
-                    4, null, null, false);
-            versionWithExtraFields(computed, editable);
+                    3, null, null, false);
+            versionWithExtraFields(editable);
             stubSuccessfulUpdate();
 
             Map<String, Object> values = new HashMap<>();
             values.put("series", "P");
             values.put("ductSize", "40-20");
-            values.put("calc", "NEW");
             values.put("note", "привет");
 
             DynamicCardEntity result = service.updateFromValues(500L, values, "admin");
 
             assertThat(result.getDynamicFields())
-                    .containsEntry("calc", "NEW")
                     .containsEntry("note", "привет");
             verify(fanCardRepository).save(any());
+        }
+    }
+
+    // ==========================================================
+    // US10.9a — СЕРВЕРНЫЕ ЗНАЧЕНИЯ
+    // ==========================================================
+
+    @Nested
+    @DisplayName("US10.9a — серверные pullFrom и COMPUTED")
+    class ServerDerivedValuesTests {
+
+        private DynamicCardEntity existingCard;
+
+        @BeforeEach
+        void setUpExistingCard() {
+            existingCard = new DynamicCardEntity();
+            existingCard.setId(500L);
+            existingCard.setCardType("DYNAMIC");
+            existingCard.setName("Вентилятор");
+            existingCard.setTemplateVersionId(10L);
+            existingCard.setProductTemplateId(1L);
+            existingCard.setFullMarking("OLD-MARKING");
+            existingCard.setSeries("P");
+            existingCard.setDynamicFields(new HashMap<>(Map.of("ductSize", "40-20")));
+        }
+
+        private void stubUpdate(FieldDefinition... extra) {
+            List<FieldDefinition> fields = new ArrayList<>(sampleFields);
+            fields.addAll(List.of(extra));
+            version.setFieldsJson(fields);
+            when(fanCardRepository.findById(500L)).thenReturn(Optional.of(existingCard));
+            when(productTemplateVersionRepository.findById(10L)).thenReturn(Optional.of(version));
+            when(markingEngine.evaluate(any(), any(), any(), anyLong())).thenReturn("M");
+            when(fanCardRepository.findByFullMarkingIgnoreCase(anyString()))
+                    .thenReturn(Optional.empty());
+            when(fanCardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        }
+
+        private void stubCreate(FieldDefinition... extra) {
+            List<FieldDefinition> fields = new ArrayList<>(sampleFields);
+            fields.addAll(List.of(extra));
+            version.setFieldsJson(fields);
+            when(productTemplateVersionRepository.findById(10L)).thenReturn(Optional.of(version));
+            when(productTemplateRepository.findById(1L)).thenReturn(Optional.of(template));
+            when(markingEngine.evaluate(any(), any(), any(), anyLong())).thenReturn("M");
+            when(fanCardRepository.findByFullMarkingIgnoreCase(anyString()))
+                    .thenReturn(Optional.empty());
+            when(fanCardRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        }
+
+        private void stubHierarchy() {
+            ProductSeries series = new ProductSeries();
+            series.setId(100L);
+            series.setSpeciesId(50L);
+
+            ProductSpecies species = new ProductSpecies();
+            species.setId(50L);
+            species.setTypeId(7L);
+
+            ProductType type = new ProductType();
+            type.setId(7L);
+            type.setName("Вентилятор канальный");
+            type.setDesignation("VRK");
+
+            when(productSeriesRepository.findById(100L)).thenReturn(Optional.of(series));
+            when(productSpeciesRepository.findById(50L)).thenReturn(Optional.of(species));
+            when(productTypeRepository.findById(7L)).thenReturn(Optional.of(type));
+        }
+
+        @Test
+        @DisplayName("pullFrom обновления: значения берутся из выбранной карточки, а не от клиента")
+        void updatePullsFromRelatedCard() {
+            FieldDefinition selector = testField("motorWheel", FieldType.SELECTABLE, 3,
+                    null, "MOTOR_WHEEL",
+                    Map.of("bladeType", "mwBladeType",
+                            "size", "mwSize",
+                            "fullMarking", "mwFullMarking"),
+                    null);
+            FieldDefinition mwBladeType = testField("mwBladeType", FieldType.HIDDEN, 4,
+                    null, null, null, null);
+            FieldDefinition mwSize = testField("mwSize", FieldType.HIDDEN, 5,
+                    null, null, null, null);
+            FieldDefinition mwFullMarking = testField("mwFullMarking", FieldType.HIDDEN, 6,
+                    null, null, null, null);
+            stubUpdate(selector, mwBladeType, mwSize, mwFullMarking);
+
+            MotorWheelCardEntity related = new MotorWheelCardEntity();
+            related.setId(77L);
+            related.setName("Мотор-колесо");
+            related.setBladeType("BC");
+            related.setSize(280);
+            related.setFullMarking("BC280-4D");
+            when(productCardRepository.findById(77L)).thenReturn(Optional.of(related));
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("motorWheel", 77L);
+            values.put("mwBladeType", "FAKE");
+            values.put("mwSize", 999);
+            values.put("mwFullMarking", "FAKE");
+
+            DynamicCardEntity result = service.updateFromValues(500L, values, "admin");
+
+            assertThat(result.getDynamicFields())
+                    .containsEntry("motorWheel", 77L)
+                    .containsEntry("mwBladeType", "BC")
+                    .containsEntry("mwSize", 280)
+                    .containsEntry("mwFullMarking", "BC280-4D");
+        }
+
+        @Test
+        @DisplayName("pullFrom компонента: обозначение и материал берутся из компонента")
+        void updatePullsFromComponent() {
+            FieldDefinition selector = testField("hubComponentId", FieldType.SELECTABLE, 3,
+                    null, "COMPONENT",
+                    Map.of("designation", "hubDesignation",
+                            "material", "hubMaterial"),
+                    null);
+            FieldDefinition hubDesignation = testField("hubDesignation", FieldType.HIDDEN, 4,
+                    null, null, null, null);
+            FieldDefinition hubMaterial = testField("hubMaterial", FieldType.HIDDEN, 5,
+                    null, null, null, null);
+            stubUpdate(selector, hubDesignation, hubMaterial);
+
+            ComponentEntity component = new ComponentEntity();
+            component.setId(88L);
+            component.setName("Ступица SM");
+            component.setDesignation("SM1210");
+            component.setMaterial("Сталь");
+            when(componentService.getComponentById(88L)).thenReturn(Optional.of(component));
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("hubComponentId", 88L);
+            values.put("hubDesignation", "FAKE");
+            values.put("hubMaterial", "FAKE");
+
+            DynamicCardEntity result = service.updateFromValues(500L, values, "admin");
+
+            assertThat(result.getDynamicFields())
+                    .containsEntry("hubComponentId", 88L)
+                    .containsEntry("hubDesignation", "SM1210")
+                    .containsEntry("hubMaterial", "Сталь");
+        }
+
+        @Test
+        @DisplayName("pullFrom: без выбранной сущности старое подставленное значение очищается")
+        void updateClearsPulledValueWithoutSelection() {
+            FieldDefinition selector = testField("hubComponentId", FieldType.SELECTABLE, 3,
+                    null, "COMPONENT", Map.of("designation", "hubDesignation"), null);
+            FieldDefinition hubDesignation = testField("hubDesignation", FieldType.HIDDEN, 4,
+                    null, null, null, null);
+            stubUpdate(selector, hubDesignation);
+            existingCard.getDynamicFields().put("hubDesignation", "OLD");
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("hubDesignation", "OLD");
+
+            DynamicCardEntity result = service.updateFromValues(500L, values, "admin");
+
+            assertThat(result.getDynamicFields()).doesNotContainKey("hubDesignation");
+        }
+
+        @Test
+        @DisplayName("pullFrom: отсутствующая связанная карточка — понятная ошибка без сохранения")
+        void updateMissingRelatedCardFails() {
+            FieldDefinition selector = testField("motorWheel", FieldType.SELECTABLE, 3,
+                    null, "MOTOR_WHEEL", Map.of("size", "mwSize"), null);
+            FieldDefinition mwSize = testField("mwSize", FieldType.HIDDEN, 4,
+                    null, null, null, null);
+            List<FieldDefinition> fields = new ArrayList<>(sampleFields);
+            fields.add(selector);
+            fields.add(mwSize);
+            version.setFieldsJson(fields);
+            when(fanCardRepository.findById(500L)).thenReturn(Optional.of(existingCard));
+            when(productTemplateVersionRepository.findById(10L)).thenReturn(Optional.of(version));
+            when(productCardRepository.findById(77L)).thenReturn(Optional.empty());
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("motorWheel", 77L);
+
+            assertThatThrownBy(() -> service.updateFromValues(500L, values, "admin"))
+                    .isInstanceOf(DynamicCardCreationException.class)
+                    .hasMessageContaining("Связанная карточка не найдена")
+                    .hasMessageContaining("motorWheel");
+            verify(fanCardRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("COMPUTED: зависимости считаются независимо от порядка полей, значения клиента перезаписываются")
+        void updateComputesComputedInDependencyOrder() {
+            FieldDefinition second = testField("b", FieldType.COMPUTED, 3,
+                    "FIELD('a') & 'X'", null, null, true);
+            FieldDefinition first = testField("a", FieldType.COMPUTED, 4,
+                    "1+1", null, null, true);
+            stubUpdate(second, first);
+            when(formulaEngine.evaluateFieldDefinition(any(), anyMap())).thenAnswer(inv -> {
+                FieldDefinition field = inv.getArgument(0);
+                Map<String, Object> context = inv.getArgument(1);
+                if ("a".equals(field.key())) return "2";
+                if ("b".equals(field.key())) {
+                    return context.get("a") == null ? null : context.get("a") + "X";
+                }
+                return null;
+            });
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("a", "FAKE-A");
+            values.put("b", "FAKE-B");
+
+            DynamicCardEntity result = service.updateFromValues(500L, values, "admin");
+
+            assertThat(result.getDynamicFields())
+                    .containsEntry("a", "2")
+                    .containsEntry("b", "2X");
+        }
+
+        @Test
+        @DisplayName("COMPUTED: новое поле вычисляется сервером, подмена значения клиентом не сохраняется")
+        void createComputesOverClientValue() {
+            FieldDefinition calc = testField("calc", FieldType.COMPUTED, 3,
+                    "1+1", null, null, true);
+            stubCreate(calc);
+            when(formulaEngine.evaluateFieldDefinition(any(), anyMap())).thenReturn("2");
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("calc", "FAKE");
+
+            DynamicCardEntity result = service.createFromTemplate(10L, values, "admin");
+
+            assertThat(result.getDynamicFields()).containsEntry("calc", "2");
+        }
+
+        @Test
+        @DisplayName("create: pullFrom выполняется до COMPUTED (код колеса считается по данным МК)")
+        void createPullsThenComputes() {
+            FieldDefinition selector = testField("motorWheel", FieldType.SELECTABLE, 3,
+                    null, "MOTOR_WHEEL",
+                    Map.of("bladeType", "mwBladeType",
+                            "size", "mwSize"),
+                    null);
+            FieldDefinition mwBladeType = testField("mwBladeType", FieldType.HIDDEN, 4,
+                    null, null, null, null);
+            FieldDefinition mwSize = testField("mwSize", FieldType.HIDDEN, 5,
+                    null, null, null, null);
+            FieldDefinition wheelCode = testField("wheelCode", FieldType.COMPUTED, 6,
+                    "mwBladeType & mwSize", null, null, true);
+            stubCreate(selector, mwBladeType, mwSize, wheelCode);
+
+            MotorWheelCardEntity related = new MotorWheelCardEntity();
+            related.setId(77L);
+            related.setBladeType("BC");
+            related.setSize(280);
+            when(productCardRepository.findById(77L)).thenReturn(Optional.of(related));
+            when(formulaEngine.evaluateFieldDefinition(any(), anyMap())).thenAnswer(inv -> {
+                FieldDefinition field = inv.getArgument(0);
+                Map<String, Object> context = inv.getArgument(1);
+                if (!"wheelCode".equals(field.key())) return null;
+                Object blade = context.get("mwBladeType");
+                Object size = context.get("mwSize");
+                return blade == null || size == null ? null : blade + String.valueOf(size);
+            });
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("motorWheel", 77L);
+            values.put("mwBladeType", "FAKE");
+            values.put("mwSize", 999);
+            values.put("wheelCode", "FAKE");
+
+            DynamicCardEntity result = service.createFromTemplate(10L, values, "admin");
+
+            assertThat(result.getDynamicFields())
+                    .containsEntry("mwBladeType", "BC")
+                    .containsEntry("mwSize", 280)
+                    .containsEntry("wheelCode", "BC280");
+        }
+
+        @Test
+        @DisplayName("create: COMPUTED получает серверные sys.* из иерархии шаблона")
+        void createComputedGetsSysValues() {
+            stubHierarchy();
+            FieldDefinition calc = testField("calc", FieldType.COMPUTED, 3,
+                    "sys.typeCode & '-' & FIELD('ductSize')", null, null, true);
+            stubCreate(calc);
+            when(formulaEngine.evaluateFieldDefinition(any(), anyMap())).thenAnswer(inv -> {
+                Map<String, Object> context = inv.getArgument(1);
+                return "VRK".equals(context.get("sys.typeCode"))
+                        && "Вентилятор канальный".equals(context.get("sys.typeName"))
+                        && "40-20".equals(context.get("ductSize"))
+                        ? "VRK-40-20" : null;
+            });
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+            values.put("calc", "FAKE");
+
+            DynamicCardEntity result = service.createFromTemplate(10L, values, "admin");
+
+            assertThat(result.getProductTypeId()).isEqualTo(7L);
+            assertThat(result.getDynamicFields()).containsEntry("calc", "VRK-40-20");
+        }
+
+        @Test
+        @DisplayName("defaultFrom sys.* продолжает работать через общий резолвер sys-значений")
+        void createDefaultFromSysStillWorks() {
+            stubHierarchy();
+            FieldDefinition typeCode = defaultFromField("typeCode", "sys.typeCode");
+            stubCreate(typeCode);
+
+            Map<String, Object> values = new HashMap<>();
+            values.put("series", "P");
+            values.put("ductSize", "40-20");
+
+            DynamicCardEntity result = service.createFromTemplate(10L, values, "admin");
+
+            assertThat(result.getDynamicFields()).containsEntry("typeCode", "VRK");
         }
     }
 
