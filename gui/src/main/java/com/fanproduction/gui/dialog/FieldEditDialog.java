@@ -285,6 +285,7 @@ public class FieldEditDialog {
         hintField.setPromptText("Подсказка под полем");
 
         typeCombo.getItems().setAll(FieldType.values());
+        typeCombo.valueProperty().addListener((o, a, b) -> applyComputedReadOnly(b));
         typeCombo.setPrefWidth(220);
 
         orderField.setText(String.valueOf(displayOrder));
@@ -778,6 +779,7 @@ public class FieldEditDialog {
         typeCombo.setValue(f.getType() != null ? f.getType() : FieldType.TEXT);
         requiredCheck.setSelected(f.isRequired());
         readOnlyCheck.setSelected(Boolean.TRUE.equals(f.getReadOnly()));
+        applyComputedReadOnly(typeCombo.getValue());
         defaultValueField.setText(f.getDefaultValue() != null ? f.getDefaultValue() : "");
         defaultFromCombo.selectByKey(f.getDefaultFrom());
         defaultValueField.setDisable(defaultFromCombo.getValue() != null);
@@ -820,6 +822,21 @@ public class FieldEditDialog {
     // ==========================================================
     // ВАЛИДАЦИЯ И СБОР
     // ==========================================================
+
+
+    /** US10.9: COMPUTED всегда только для чтения; для остальных типов галочка снова доступна. */
+    private void applyComputedReadOnly(FieldType type) {
+        boolean computed = type == FieldType.COMPUTED;
+        if (computed) {
+            readOnlyCheck.setSelected(true);
+            readOnlyCheck.setDisable(true);
+            readOnlyCheck.setTooltip(new Tooltip("Вычисляемое поле всегда только для чтения"));
+        } else {
+            if (readOnlyCheck.isDisabled()) readOnlyCheck.setSelected(false);
+            readOnlyCheck.setDisable(false);
+            readOnlyCheck.setTooltip(null);
+        }
+    }
 
     private FieldDefinitionDto collectAndValidate() {
         String key = keyField.getText().trim();
