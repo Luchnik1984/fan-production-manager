@@ -831,10 +831,16 @@ public class FieldEditDialog {
             readOnlyCheck.setSelected(true);
             readOnlyCheck.setDisable(true);
             readOnlyCheck.setTooltip(new Tooltip("Вычисляемое поле всегда только для чтения"));
+            defaultValueField.setDisable(true);
+            defaultFromCombo.setDisable(true);
         } else {
             if (readOnlyCheck.isDisabled()) readOnlyCheck.setSelected(false);
             readOnlyCheck.setDisable(false);
             readOnlyCheck.setTooltip(null);
+            boolean hasSource = defaultFromCombo.getValue() != null;
+            boolean hasDefault = defaultValueField.getText() != null && !defaultValueField.getText().isBlank();
+            defaultValueField.setDisable(hasSource);
+            defaultFromCombo.setDisable(hasDefault);
         }
     }
 
@@ -932,6 +938,11 @@ public class FieldEditDialog {
         dto.setReadOnly(readOnlyCheck.isSelected());
         dto.setDefaultValue(emptyToNull(defaultValueField.getText()));
         dto.setDefaultFrom(defaultFromCombo.getValue() == null ? null : defaultFromCombo.getValue().key());
+        if (type == FieldType.COMPUTED) {
+            // US10.9: вычисляемое поле не использует defaultValue/defaultFrom
+            dto.setDefaultValue(null);
+            dto.setDefaultFrom(null);
+        }
         if (dto.getDefaultValue() != null && dto.getDefaultFrom() != null) {
             alert("Нельзя одновременно задать значение по умолчанию и источник значения по умолчанию");
             return null;

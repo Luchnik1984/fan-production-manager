@@ -382,6 +382,10 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
         for (FieldDefinition f : fields) if (f.key() != null) byKey.put(f.key(), f);
         java.util.Map<String, String> edges = new java.util.HashMap<>();
         for (FieldDefinition f : fields) {
+            if (f.type() == com.fanproduction.template.enums.FieldType.COMPUTED
+                    && f.defaultValue() != null && !f.defaultValue().isBlank()) {
+                errors.add("Поле " + f.key() + ": COMPUTED не может иметь значение по умолчанию (defaultValue)");
+            }
             String from = f.defaultFrom();
             if (from == null || from.isBlank()) continue;
             if (f.defaultValue() != null && !f.defaultValue().isBlank()) {

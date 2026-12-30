@@ -520,4 +520,14 @@ class TemplateValidationServiceTest {
                 .noneMatch(e -> e.contains("defaultFrom"));
 
     }
+
+    @Test
+    @DisplayName("COMPUTED: defaultValue не применим")
+    void computedCannotHaveDefaultValue() {
+        FieldDefinition calc = new FieldDefinition("calc", "Расчёт", FieldType.COMPUTED, false, "X",
+                null, null, null, null, null, null, null, null, null, null, 1, "1+1", null, null, null);
+        assertThat(validator.collectErrors(versionWith(calc)))
+                .anyMatch(e -> e.contains("COMPUTED") && e.contains("значение по умолчанию"));
+    }
+
 }
