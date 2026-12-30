@@ -40,3 +40,10 @@
 - **US10.13** — Архив версий/архивные карточки, фильтры, read-only, защита от удаления; статус карточки = derived от версии (`docs/US10.13-plan.md`).
 
 Порядок: US10.9-finish → US10.11 → US10.12/US10.13 (параллельно можно) → US10.8 → US10.10 → BOM → US11 → US12 → US15 → US13.
+
+## 2026-12-30: US10.9-finish закрыт; хвосты вынесены
+
+- Сделано: defaultFrom (sys.* + ключи полей, рекурсия, запреты, UI GroupedFieldPicker, блокировка defaultValue, справка), тесты defaultFrom/COMPUTED defaultValue, COMPUTED defaultValue/defaultFrom не применяются и заблокированы в UI (в т.ч. при редактировании), V26 на sys.*.
+- **US10.9a** — серверные pullFrom и COMPUTED (сейчас считает GUI), затем серверная защита readOnly для них.
+- **US10.14** — рефакторинг и полировка (quantityFrom, фабрика форм, логика из CardFormController, FieldMetadataService, единая валидация, RoleNames, логи, поиск, динамический предпросмотр условия, sys.templateName, tpl.*).
+- Далее US10.11–10.13 → US10.8 → US10.10 → BOM/US11/US12/US15/US13.
