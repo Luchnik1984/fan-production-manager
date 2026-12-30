@@ -779,11 +779,11 @@ public class FieldEditDialog {
         typeCombo.setValue(f.getType() != null ? f.getType() : FieldType.TEXT);
         requiredCheck.setSelected(f.isRequired());
         readOnlyCheck.setSelected(Boolean.TRUE.equals(f.getReadOnly()));
-        applyComputedReadOnly(typeCombo.getValue());
         defaultValueField.setText(f.getDefaultValue() != null ? f.getDefaultValue() : "");
         defaultFromCombo.selectByKey(f.getDefaultFrom());
         defaultValueField.setDisable(defaultFromCombo.getValue() != null);
         defaultFromCombo.setDisable(defaultValueField.getText() != null && !defaultValueField.getText().isBlank());
+        applyComputedReadOnly(typeCombo.getValue());
         hintField.setText(f.getHint() != null ? f.getHint() : "");
         orderField.setText(f.getDisplayOrder() != null
                 ? String.valueOf(f.getDisplayOrder()) : String.valueOf(displayOrder));
