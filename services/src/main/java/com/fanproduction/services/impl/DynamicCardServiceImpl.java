@@ -83,22 +83,38 @@ public class DynamicCardServiceImpl implements DynamicCardService {
      *
      * @return ID типа продукции или {@code null}, если цепочка не полная
      */
-    /** US10.9: defaultFrom (INITIAL) — только для отсутствующих ключей; явно присланное значение (в т.ч. пустое) не трогаем. */
+    /** US10.9: defaultFrom (INITIAL) — sys.* или ключ обычного поля; только для отсутствующих ключей. */
     private Map<String, Object> applyDefaultFrom(List<FieldDefinition> fields,
                                                  Map<String, Object> values,
                                                  ProductTemplate template) {
         Map<String, Object> result = new HashMap<>(values != null ? values : Map.of());
         if (fields == null) return result;
-        Long productTypeId = resolveProductTypeId(template);
-        com.fanproduction.template.entity.ProductType type = productTypeId != null
-                ? productTypeRepository.findById(productTypeId).orElse(null) : null;
-        com.fanproduction.template.entity.ProductSeries series = template.getSeriesId() != null
-                ? productSeriesRepository.findById(template.getSeriesId()).orElse(null) : null;
-        com.fanproduction.template.entity.ProductSpecies species = series != null && series.getSpeciesId() != null
-                ? productSpeciesRepository.findById(series.getSpeciesId()).orElse(null) : null;
+        Map<String, FieldDefinition> byKey = new HashMap<>();
+        for (FieldDefinition f : fields) if (f.key() != null) byKey.put(f.key(), f);
         for (FieldDefinition f : fields) {
             if (f.defaultFrom() == null || result.containsKey(f.key())) continue;
-            String value = switch (f.defaultFrom()) {
+            Object value = resolveInitialFieldValue(f, byKey, result, template, new java.util.HashSet<>());
+            if (value != null) result.put(f.key(), value);
+        }
+        return result;
+    }
+
+    private Object resolveInitialFieldValue(FieldDefinition f, Map<String, FieldDefinition> byKey,
+                                            Map<String, Object> result, ProductTemplate template,
+                                            java.util.Set<String> visiting) {
+        if (result.containsKey(f.key())) return result.get(f.key());
+        if (f.defaultFrom() == null || !visiting.add(f.key())) return null;
+        String from = f.defaultFrom();
+        Object value = null;
+        if (from.startsWith("sys.")) {
+            Long productTypeId = resolveProductTypeId(template);
+            com.fanproduction.template.entity.ProductType type = productTypeId != null
+                    ? productTypeRepository.findById(productTypeId).orElse(null) : null;
+            com.fanproduction.template.entity.ProductSeries series = template.getSeriesId() != null
+                    ? productSeriesRepository.findById(template.getSeriesId()).orElse(null) : null;
+            com.fanproduction.template.entity.ProductSpecies species = series != null && series.getSpeciesId() != null
+                    ? productSpeciesRepository.findById(series.getSpeciesId()).orElse(null) : null;
+            value = switch (from) {
                 case "sys.typeCode" -> type != null ? type.getDesignation() : null;
                 case "sys.typeName" -> type != null ? type.getName() : null;
                 case "sys.seriesName" -> series != null ? series.getName() : null;
@@ -106,9 +122,15 @@ public class DynamicCardServiceImpl implements DynamicCardService {
                 case "sys.templateName" -> template.getName();
                 default -> null;
             };
-            if (value != null) result.put(f.key(), value);
+        } else {
+            FieldDefinition src = byKey.get(from);
+            if (src != null && src.type() != com.fanproduction.template.enums.FieldType.COMPUTED) {
+                value = resolveInitialFieldValue(src, byKey, result, template, visiting);
+            }
         }
-        return result;
+        if (value == null && f.defaultValue() != null && !f.defaultValue().isBlank()) value = f.defaultValue();
+        visiting.remove(f.key());
+        return value;
     }
 
     /** US10.9: имя карточки по умолчанию — наименование типа продукции. */

@@ -20,6 +20,7 @@ public class GroupedFieldPicker extends MenuButton {
     private final ObjectProperty<FieldKeyOption> value = new SimpleObjectProperty<>();
     private List<FieldKeyOption> options = List.of();
     private final String prompt;
+    private String clearOptionText;
 
     public GroupedFieldPicker() {
         this("Выберите поле…");
@@ -34,6 +35,11 @@ public class GroupedFieldPicker extends MenuButton {
     public void setOptions(List<FieldKeyOption> opts) {
         this.options = opts != null ? opts : List.of();
         getItems().clear();
+        if (clearOptionText != null) {
+            MenuItem clear = new MenuItem(clearOptionText);
+            clear.setOnAction(e -> value.set(null));
+            getItems().add(clear);
+        }
         Map<String, Menu> groups = new LinkedHashMap<>();
         for (FieldKeyOption opt : options) {
             String g = opt.group() == null || opt.group().isBlank() ? "Поля" : opt.group();
@@ -45,6 +51,8 @@ public class GroupedFieldPicker extends MenuButton {
         getItems().setAll(groups.values());
         value.set(null);
     }
+
+    public void setClearOptionText(String text) { this.clearOptionText = text; }
 
     public ObjectProperty<FieldKeyOption> valueProperty() {
         return value;

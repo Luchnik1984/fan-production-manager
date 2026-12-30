@@ -76,6 +76,7 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
         validateMarkingRule(rule, fieldKeys, errors);
         validateFormulaCycles(fields, errors);
         validateFormulaKeys(fields, errors);
+        validateDefaultFrom(fields, errors);
 
         if (!errors.isEmpty()) {
             log.warn("Найдено {} ошибок валидации шаблона (versionId={})",
@@ -371,6 +372,45 @@ public class TemplateValidationServiceImpl implements TemplateValidationService 
                     errors.add("Поле " + f.key() + ": неизвестный ключ '" + word + "' в формуле");
                 }
             }
+        }
+    }
+
+    /** US10.9: defaultFrom — sys.*, ключ обычного поля, без COMPUTED/себя/циклов; defaultFrom и defaultValue не вместе. */
+    private void validateDefaultFrom(List<FieldDefinition> fields, List<String> errors) {
+        java.util.Set<String> sys = java.util.Set.of("sys.typeCode", "sys.typeName", "sys.seriesName", "sys.speciesName", "sys.templateName");
+        java.util.Map<String, FieldDefinition> byKey = new java.util.HashMap<>();
+        for (FieldDefinition f : fields) if (f.key() != null) byKey.put(f.key(), f);
+        java.util.Map<String, String> edges = new java.util.HashMap<>();
+        for (FieldDefinition f : fields) {
+            String from = f.defaultFrom();
+            if (from == null || from.isBlank()) continue;
+            if (f.defaultValue() != null && !f.defaultValue().isBlank()) {
+                errors.add("Поле " + f.key() + ": нельзя одновременно задать defaultValue и defaultFrom");
+            }
+            if (f.type() == com.fanproduction.template.enums.FieldType.COMPUTED) {
+                errors.add("Поле " + f.key() + ": COMPUTED не может иметь defaultFrom");
+            }
+            if (sys.contains(from)) continue;
+            if (from.equals(f.key())) { errors.add("Поле " + f.key() + ": defaultFrom не может ссылаться на само себя"); continue; }
+            FieldDefinition src = byKey.get(from);
+            if (src == null) { errors.add("Поле " + f.key() + ": неизвестный источник defaultFrom '" + from + "'"); continue; }
+            if (src.type() == com.fanproduction.template.enums.FieldType.COMPUTED) {
+                errors.add("Поле " + f.key() + ": defaultFrom не может ссылаться на COMPUTED-поле '" + from + "'");
+                continue;
+            }
+            edges.put(f.key(), from);
+        }
+        // циклы defaultFrom (A→B→A)
+        java.util.Map<String, Integer> state = new java.util.HashMap<>();
+        for (String k : edges.keySet()) {
+            java.util.Deque<String> path = new java.util.ArrayDeque<>();
+            String cur = k;
+            while (cur != null && edges.containsKey(cur)) {
+                if (state.getOrDefault(cur, 0) == 2) break;
+                if (path.contains(cur)) { errors.add("Циклическая зависимость defaultFrom: " + cur + " → ... → " + cur); break; }
+                path.addLast(cur); state.put(cur, 1); cur = edges.get(cur);
+            }
+            for (String p : path) state.put(p, 2);
         }
     }
 }

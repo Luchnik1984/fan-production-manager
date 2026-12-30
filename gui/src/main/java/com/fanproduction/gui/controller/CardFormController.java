@@ -314,6 +314,39 @@ public class CardFormController {
         return null;
     }
 
+
+    /** US10.9: defaultFrom INITIAL — значение из sys.* или из другого обычного поля (рекурсивно, с защитой от циклов). */
+    private Object resolveInitialDefault(FieldMetadataDto field, java.util.List<FieldMetadataDto> allFields,
+                                        java.util.Set<String> visiting) {
+        if (field == null) return null;
+        String from = field.getDefaultFrom();
+        if (from == null || from.isBlank() || !visiting.add(field.getName())) return null;
+        Object value = null;
+        if (from.startsWith("sys.") && fanFormMetadata != null) {
+            value = switch (from) {
+                case "sys.typeCode" -> fanFormMetadata.getTypeDesignation();
+                case "sys.typeName" -> fanFormMetadata.getTypeName();
+                case "sys.seriesName" -> fanFormMetadata.getSeriesName();
+                case "sys.speciesName" -> fanFormMetadata.getSpeciesName();
+                case "sys.templateName" -> fanFormMetadata.getTemplateName();
+                default -> null;
+            };
+        } else {
+            for (FieldMetadataDto src : allFields) {
+                if (from.equals(src.getName())) {
+                    if (!"computed".equalsIgnoreCase(src.getType())) {
+                        value = resolveInitialDefault(src, allFields, visiting);
+                        if (value == null) value = src.getDefaultValue();
+                    }
+                    break;
+                }
+            }
+        }
+        if (value == null) value = field.getDefaultValue();
+        visiting.remove(field.getName());
+        return value;
+    }
+
     private GridPane createFormGrid() {
         GridPane grid = new GridPane();
         grid.setHgap(15);
@@ -402,15 +435,8 @@ public class CardFormController {
 
             Object fieldExistingValue = existingCard != null ? existingCard.getFields().get(field.getName()) : null;
             // US10.9: defaultFrom — начальное значение новой карточки из sys.* (только INITIAL)
-            if (existingCard == null && field.getDefaultFrom() != null && fanFormMetadata != null) {
-                switch (field.getDefaultFrom()) {
-                    case "sys.typeCode" -> fieldExistingValue = fanFormMetadata.getTypeDesignation();
-                    case "sys.typeName" -> fieldExistingValue = fanFormMetadata.getTypeName();
-                    case "sys.seriesName" -> fieldExistingValue = fanFormMetadata.getSeriesName();
-                    case "sys.speciesName" -> fieldExistingValue = fanFormMetadata.getSpeciesName();
-                    case "sys.templateName" -> fieldExistingValue = fanFormMetadata.getTemplateName();
-                    default -> { }
-                }
+            if (existingCard == null && field.getDefaultFrom() != null) {
+                fieldExistingValue = resolveInitialDefault(field, fields, new java.util.HashSet<>());
             }
             Node control = createControlForField(field, fieldExistingValue);
 
