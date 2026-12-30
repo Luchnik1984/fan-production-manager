@@ -39,7 +39,8 @@ GitHub: `Luchnik1984/fan-production-manager`. Основная ветка `v2-co
 3. `docs/DECISIONS.md` — договорённости и запреты.
 4. `docs/BACKLOG.md` — полная очередь и планы (US10.9-finish → … → US13), ссылки на `docs/US11-plan.md`, `US12-plan.md`, `US13-plan.md`, `dsl-2.0-spec.md`.
 5. `docs/WORKFLOW.md` — как передаётся работа между чатами/устройствами, общая папка, что делать в конце сессии.
-6. Внешние материалы (не в Git) — `docs/EXTERNAL-DOCS.md` (папка на общем диске Y:).
+6. `docs/CHANGE-PROTOCOL.md` — как ассистент передаёт изменения пользователю, согласование, копирование, сборка, git.
+7. Внешние материалы (не в Git) — `docs/EXTERNAL-DOCS.md` (папка на общем диске Y:).
 
 ## 5. Конец сессии (handoff)
 
